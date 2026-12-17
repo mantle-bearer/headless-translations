@@ -19,7 +19,9 @@
 
 ## Queue
 
-- `hlt_batch_limit`, `hlt_max_attempts`, `hlt_lease_ttl`, `hlt_batch_per_run` — see `queue.md`.
+- `hlt_batch_limit`, `hlt_max_attempts`, `hlt_lease_ttl`, `hlt_batch_per_run` — see `queue.md`. `hlt_batch_per_run` overrides the "Jobs per run" setting (`hlt_batch_per_run` option).
+- `hlt_fallbacks` (option) — ordered list of fallback connection ids tried after a transient provider error (configured under Settings → Queue). See `queue.md`.
+- `POST hlt/v2/jobs/run` — process a bounded batch immediately (the "Process now" button); requires `edit_posts`.
 
 ## Admin & capabilities
 

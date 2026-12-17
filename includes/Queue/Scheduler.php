@@ -74,7 +74,24 @@ class Scheduler {
 	 * @return void
 	 */
 	public function run() {
-		( new Worker() )->run_batch( (int) apply_filters( 'hlt_batch_per_run', 10 ) );
+		( new Worker() )->run_batch( self::per_run() );
+	}
+
+	/**
+	 * Jobs to process per run: the configured value (bounded), still overridable
+	 * by the hlt_batch_per_run filter.
+	 *
+	 * @return int
+	 */
+	public static function per_run() {
+		$per = (int) get_option( 'hlt_batch_per_run', 10 );
+		if ( $per < 1 ) {
+			$per = 10;
+		}
+		if ( $per > 200 ) {
+			$per = 200;
+		}
+		return (int) apply_filters( 'hlt_batch_per_run', $per );
 	}
 
 	/**

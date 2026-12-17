@@ -31,6 +31,8 @@ $options = array(
 	'hlt_db_version',
 	'hlt_jobs_schema',
 	'hlt_queue_paused',
+	'hlt_batch_per_run',
+	'hlt_fallbacks',
 	'hlt_translate_alt',
 	'hlt_show_manual_fields',
 	'hlt_auto_enabled',

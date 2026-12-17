@@ -9,6 +9,7 @@ namespace HLT;
 
 use HLT\Admin\Menu;
 use HLT\Admin\MetaBox;
+use HLT\Admin\PostsColumn;
 use HLT\Admin\Settings;
 use HLT\Automation\Publish;
 use HLT\Migrations\Migrator;
@@ -40,6 +41,7 @@ class Plugin {
 		( new Settings() )->register();
 		( new Menu() )->register();
 		( new MetaBox() )->register();
+		( new PostsColumn() )->register();
 		( new V1Compat() )->register();
 		( new V2() )->register();
 		( new Scheduler() )->register();

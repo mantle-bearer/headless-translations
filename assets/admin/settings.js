@@ -29,6 +29,7 @@
 		var connOpts = '<option value="">' + esc( '— none —' ) + '</option>' + cfg.connections.map( function ( c ) {
 			return '<option value="' + esc( c.id ) + '"' + ( a.connection === c.id ? ' selected' : '' ) + '>' + esc( c.name ) + '</option>';
 		} ).join( '' );
+		var connFbOpts = cfg.connections.map( function ( c ) { return { value: c.id, label: c.name }; } );
 
 		el( 'hlt-settings-form' ).innerHTML =
 			'<h2>Languages</h2>'
@@ -46,6 +47,9 @@
 
 			+ '<h2>Queue</h2>'
 			+ '<p><label><input type="checkbox" id="s-paused"' + ( s.queue_paused ? ' checked' : '' ) + '> Pause the queue</label></p>'
+			+ '<p><label>Jobs per run (1–200)<br><input type="number" id="s-per-run" min="1" max="200" value="' + esc( s.batch_per_run || 10 ) + '"></label>'
+			+ ' <span class="hlt-muted">How many jobs each cron tick or "Process now" handles.</span></p>'
+			+ '<p>Fallback connections (tried in order after a transient failure):<br>' + checkboxes( 'fallbacks', connFbOpts, s.fallbacks || [] ) + '</p>'
 
 			+ '<h2>Custom fields (ACF)</h2>'
 			+ '<p class="hlt-muted">Advanced: a JSON map of post type → array of ACF field keys. Translatable fields:</p>'
@@ -74,6 +78,8 @@
 			source_locale: el( 's-source' ).value.trim(),
 			translate_alt: el( 's-alt' ).checked,
 			queue_paused: el( 's-paused' ).checked,
+			batch_per_run: parseInt( el( 's-per-run' ).value, 10 ) || 10,
+			fallbacks: group( 'fallbacks' ),
 			delete_data_on_uninstall: el( 's-del' ).checked,
 			automation: {
 				enabled: el( 's-auto' ).checked,

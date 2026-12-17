@@ -102,7 +102,10 @@ class Worker {
 			return;
 		}
 
-		$result = $this->service->translate( $post, (string) $job->locale, (string) $job->connection, $options );
+		$conn_index = isset( $payload['conn_index'] ) ? (int) $payload['conn_index'] : 0;
+		$active     = Fallbacks::active( (string) $job->connection, $conn_index );
+
+		$result = $this->service->translate( $post, (string) $job->locale, $active, $options );
 
 		// If the job was cancelled (or its lease stolen) while running, do not commit.
 		if ( ! $this->store->still_owned( (int) $job->id, (string) $job->lease_token ) ) {
@@ -113,6 +116,16 @@ class Worker {
 			$data        = $result->get_error_data();
 			$retryable   = $this->is_retryable( $result );
 			$retry_after = ( is_array( $data ) && ! empty( $data['retry_after'] ) ) ? (int) $data['retry_after'] : 0;
+
+			// On a transient failure, advance to the next connection in the chain
+			// so the retry tries a different provider instead of the same one.
+			if ( $retryable ) {
+				$chain = Fallbacks::chain( (string) $job->connection );
+				if ( count( $chain ) > 1 ) {
+					$this->store->set_conn_index( (int) $job->id, $conn_index + 1 );
+				}
+			}
+
 			$this->store->fail( $job, $result->get_error_code() . ': ' . $result->get_error_message(), $retryable, $retry_after, $this->max_attempts(), $this->reason_for( $result ) );
 			return;
 		}

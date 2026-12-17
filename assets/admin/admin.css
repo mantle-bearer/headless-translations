@@ -27,3 +27,7 @@
 .hlt-ok { color: #1e7e34; }
 .hlt-conn { padding: 10px; border: 1px solid #dcdcde; margin: 8px 0; border-radius: 4px; }
 .hlt-muted { color: #777; }
+.hlt-progress { margin: 8px 0 16px; }
+.hlt-progress .hlt-bar { height: 10px; background: #e9e9ed; border-radius: 5px; overflow: hidden; max-width: 520px; }
+.hlt-progress .hlt-bar-fill { height: 100%; background: #2271b1; transition: width .3s ease; }
+.hlt-progress .hlt-muted { display: inline-block; margin-top: 4px; font-size: 12px; }
