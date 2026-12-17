@@ -72,6 +72,7 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 * Optional automatic translation on publish, and optional ACF field translation with a deliberate public allowlist.
 * Admin screens for translating, jobs, connections and settings.
 * Clear failure categories — out of quota/credit, invalid key, rate limited, server, network, bad output and more — shown on the Jobs screen and the connection test, so AI/API problems (especially running out of credit) are obvious; quota and auth failures fail fast instead of exhausting retries.
+* One-click updates from GitHub Releases (no WordPress.org listing required); data is preserved in place.
 * Versioned, idempotent migration from 1.x data.
 
 = 1.1.0 =

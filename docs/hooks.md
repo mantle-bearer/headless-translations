@@ -30,6 +30,19 @@
 
 ACF text/textarea/WYSIWYG fields (including nested group/repeater/flexible-content) can be selected for translation; translated values are stored separately from the originals and exposed publicly only through a deliberate allowlist (`hlt_acf_public`). Only ACF is implemented as a first-party integration. For other SEO/custom-field plugins, use the provider/pipeline extension points above and the `hlt_fingerprint_parts` filter; the plugin never overwrites original SEO metadata.
 
+## Updates
+
+The plugin can update itself from its GitHub Releases, so new versions appear in
+the dashboard without being on the WordPress.org directory. When active, the site
+periodically calls the public GitHub API (`api.github.com`, cached for six hours)
+to read the latest release, and installs the release's `headless-translations.zip`
+asset.
+
+- `HLT_UPDATE_REPO` (constant) — override the source repository, as `"owner/repo"`.
+- `hlt_update_repo` (filter) — same, at runtime. Return `''` to disable update
+  checks entirely. A private repository is not supported (the API is called
+  unauthenticated).
+
 ## Storage identifiers (stable)
 
 Meta keys `_hlt_translations` (usable translations) and `_hlt_meta` (state), options prefixed `hlt_`, and the `{prefix}hlt_jobs` table. These are intentionally stable; do not rename them.

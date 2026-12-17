@@ -16,6 +16,17 @@ To rebuild the ZIP from source (runtime files only, no dev tooling):
 bin/build-zip.sh        # writes release/headless-translations.zip
 ```
 
+### Updates
+
+After the first install, the plugin updates itself from its GitHub Releases — new
+versions show up under **Dashboard → Updates** and in the plugins list with a
+one-click **Update now**, no re-upload needed. It checks the public GitHub API
+(cached six hours) and installs the release's `headless-translations.zip` asset in
+place; your translations, settings and queue (all in the database) are preserved.
+Point it elsewhere with the `HLT_UPDATE_REPO` constant or `hlt_update_repo` filter
+(see [docs/hooks.md](docs/hooks.md)). You can still update by manual re-upload at
+any time.
+
 ## Highlights
 
 - **Structured pipeline** — extracts translatable text, protects markup/URLs/media/shortcodes/code, translates only the text, validates the response, and reinserts it. Whole HTML documents are never handed to a model to "preserve". Block and classic editor content supported.

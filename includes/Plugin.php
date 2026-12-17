@@ -16,6 +16,7 @@ use HLT\Queue\CliCommand;
 use HLT\Queue\Scheduler;
 use HLT\Rest\V1Compat;
 use HLT\Rest\V2;
+use HLT\Updates\GitHubUpdater;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -43,6 +44,7 @@ class Plugin {
 		( new V2() )->register();
 		( new Scheduler() )->register();
 		( new Publish() )->register();
+		( new GitHubUpdater() )->register();
 		CliCommand::register();
 
 		/**
