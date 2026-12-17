@@ -97,8 +97,7 @@ class Gemini extends AbstractProvider {
 		$decoded = json_decode( wp_remote_retrieve_body( $res ), true );
 
 		if ( 200 !== $code ) {
-			$message = isset( $decoded['error']['message'] ) ? $decoded['error']['message'] : '';
-			return $this->http_error( $code, is_array( $headers ) ? $headers : (array) $headers, (string) $message );
+			return $this->http_error( $code, is_array( $headers ) ? $headers : (array) $headers, is_array( $decoded ) ? $decoded : wp_remote_retrieve_body( $res ) );
 		}
 
 		$candidate = isset( $decoded['candidates'][0] ) ? $decoded['candidates'][0] : null;

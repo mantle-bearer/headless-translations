@@ -6,6 +6,16 @@ You bring the AI engine — Google Gemini (native), Anthropic (Messages), or any
 
 It does **not** add frontend language routing, rewrites, redirects or a translation widget. Original content and URLs are left untouched.
 
+## Install
+
+Download **[`release/headless-translations.zip`](release/headless-translations.zip)**, then in WP Admin go to **Plugins → Add New → Upload Plugin**, choose the ZIP, install and activate. The installed plugin directory is `headless-translations`.
+
+To rebuild the ZIP from source (runtime files only, no dev tooling):
+
+```bash
+bin/build-zip.sh        # writes release/headless-translations.zip
+```
+
 ## Highlights
 
 - **Structured pipeline** — extracts translatable text, protects markup/URLs/media/shortcodes/code, translates only the text, validates the response, and reinserts it. Whole HTML documents are never handed to a model to "preserve". Block and classic editor content supported.

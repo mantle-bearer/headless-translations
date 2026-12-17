@@ -28,6 +28,32 @@ The worker is triggered by a WP-Cron event. **WP-Cron only fires on site traffic
 
 The **Jobs** admin screen shows status counts, stalled (expired-lease) jobs, and lets you pause/resume the queue and retry/cancel jobs. Stalled jobs are automatically reclaimed to `pending` on the next run (until they exceed the attempt ceiling, after which they fail).
 
+## When a translation fails
+
+Every failed (or retrying) job records a **reason** category alongside the
+provider's own message. The Jobs screen shows the category as a badge, with the
+full message on hover; the same category is returned by the connection **Test**
+button. This makes AI/API problems — especially running out of quota or credit —
+legible without reading raw provider payloads.
+
+| Reason | Meaning | Retried? |
+| --- | --- | --- |
+| `quota` | Out of quota / credit, or a billing problem (OpenAI `insufficient_quota`, Gemini `RESOURCE_EXHAUSTED`, Anthropic low credit balance, HTTP 402). | No — only the account owner can fix it, so retrying is pointless. |
+| `auth` | Authentication failed — the API key is missing, wrong or revoked (401/403). | No. |
+| `rate_limited` | A transient rate limit (429 with no quota marker). Honors `Retry-After`. | Yes, with backoff. |
+| `server` | The provider returned a 5xx. | Yes, with backoff. |
+| `network` | DNS/TLS/timeout or other transport failure. | Yes, with backoff. |
+| `request` | The provider rejected the request (a 4xx that is not auth/quota). | No. |
+| `content` | The model reply was unusable (empty, non-JSON, truncated, refused, or lost a protected placeholder). The previous translation is kept. | No. |
+| `config` | The connection is missing, disabled, has no key, or the target equals the source language. | No. |
+| `stalled` | A claimed job exceeded its lease and the attempt ceiling. | No. |
+
+A quota or auth failure therefore fails **fast and once** rather than burning
+the whole retry budget, so the real cause is visible immediately. Retryable
+categories are attempted up to `hlt_max_attempts` (default 5) before becoming a
+terminal `failed`. A failed job never overwrites an existing translation; fix
+the cause (add credit, correct the key) and press **Retry**.
+
 ## Caveats
 
 Exactly-once billing cannot be promised: if a worker crashes after a provider call but before committing, the job may run again (providers are not assumed to be idempotent). Crash recovery favors not losing or corrupting a translation over avoiding a repeat request.

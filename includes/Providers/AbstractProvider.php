@@ -103,18 +103,33 @@ abstract class AbstractProvider implements ProviderInterface {
 	/**
 	 * Build a WP_Error for a non-2xx HTTP response, carrying retry metadata.
 	 *
-	 * @param int    $code    HTTP status code.
-	 * @param array  $headers Response headers.
-	 * @param string $message Provider error message (already extracted).
+	 * The decoded response body is classified so the stored/displayed message
+	 * leads with a plain-language category (out of quota, rate limited, bad key,
+	 * …) followed by the provider's own explanation. The category is also exposed
+	 * in the error data as `reason`, for the queue and admin UI.
+	 *
+	 * @param int               $code    HTTP status code.
+	 * @param array             $headers Response headers.
+	 * @param array|string|null $body    Decoded provider error body, or a string.
 	 * @return WP_Error
 	 */
-	protected function http_error( $code, $headers, $message ) {
-		$class = HttpClient::classify( $code, $headers );
-		/* translators: %s: error message from the translation provider */
-		$text = sprintf( __( 'Translation provider error: %s', 'headless-translations' ), '' !== $message ? $message : 'HTTP ' . $code );
+	protected function http_error( $code, $headers, $body ) {
+		$message = '';
+		if ( is_array( $body ) && isset( $body['error']['message'] ) && is_scalar( $body['error']['message'] ) ) {
+			$message = (string) $body['error']['message'];
+		} elseif ( is_array( $body ) && isset( $body['message'] ) && is_scalar( $body['message'] ) ) {
+			$message = (string) $body['message'];
+		} elseif ( is_string( $body ) ) {
+			$message = $body;
+		}
+
+		$class  = HttpClient::classify( $code, $headers, $body );
+		$lead   = $this->reason_lead( $class['reason'] );
+		$detail = '' !== $message ? $message : 'HTTP ' . $code;
+
 		return new WP_Error(
 			'hlt_provider',
-			$text,
+			'' !== $lead ? $lead . ' ' . $detail : $detail,
 			array(
 				'status'      => 502,
 				'http_status' => $code,
@@ -123,6 +138,29 @@ abstract class AbstractProvider implements ProviderInterface {
 				'reason'      => $class['reason'],
 			)
 		);
+	}
+
+	/**
+	 * A short, translatable lead sentence for an error category.
+	 *
+	 * @param string $reason Classification reason.
+	 * @return string
+	 */
+	protected function reason_lead( $reason ) {
+		switch ( $reason ) {
+			case 'quota':
+				return __( 'Out of quota or credit — the provider rejected the request for billing/quota reasons. Check your account balance or plan limits.', 'headless-translations' );
+			case 'rate_limited':
+				return __( 'Rate limited by the provider — this will be retried automatically.', 'headless-translations' );
+			case 'auth':
+				return __( 'Authentication failed — check the API key for this connection.', 'headless-translations' );
+			case 'server':
+				return __( 'The provider reported a server error — this will be retried automatically.', 'headless-translations' );
+			case 'request':
+				return __( 'The provider rejected the request.', 'headless-translations' );
+			default:
+				return __( 'Translation provider error:', 'headless-translations' );
+		}
 	}
 
 	/**

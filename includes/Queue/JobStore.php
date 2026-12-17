@@ -145,10 +145,11 @@ class JobStore {
 		// Over-attempt stalled jobs become failed.
 		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET status = %s, dedup_key = NULL, lease_token = NULL, lease_expires = NULL, error = %s, updated = %s
+				"UPDATE `{$table}` SET status = %s, dedup_key = NULL, lease_token = NULL, lease_expires = NULL, error = %s, reason = %s, updated = %s
 				 WHERE status = %s AND lease_expires IS NOT NULL AND lease_expires < %s AND attempts >= %d",
 				self::STATUS_FAILED,
 				'stalled: exceeded attempts',
+				'stalled',
 				$now,
 				self::STATUS_CLAIMED,
 				$now,
@@ -239,9 +240,10 @@ class JobStore {
 	 * @param bool   $retryable    Whether the error is transient.
 	 * @param int    $retry_after  Seconds to wait, if provided by the provider.
 	 * @param int    $max_attempts Attempt ceiling.
+	 * @param string $reason       Failure category (quota, auth, rate_limited, …).
 	 * @return void
 	 */
-	public function fail( $job, $error, $retryable, $retry_after = 0, $max_attempts = 5 ) {
+	public function fail( $job, $error, $retryable, $retry_after = 0, $max_attempts = 5, $reason = '' ) {
 		global $wpdb;
 		$table = $this->table();
 		$now   = $this->now();
@@ -250,10 +252,11 @@ class JobStore {
 			$delay = $retry_after > 0 ? (int) $retry_after : $this->backoff( (int) $job->attempts );
 			$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 				$wpdb->prepare(
-					"UPDATE `{$table}` SET status = %s, lease_token = NULL, lease_expires = NULL, retry_after = %s, error = %s, updated = %s WHERE id = %d",
+					"UPDATE `{$table}` SET status = %s, lease_token = NULL, lease_expires = NULL, retry_after = %s, error = %s, reason = %s, updated = %s WHERE id = %d",
 					self::STATUS_PENDING,
 					gmdate( 'Y-m-d H:i:s', time() + $delay ),
 					$this->trim_error( $error ),
+					(string) $reason,
 					$now,
 					(int) $job->id
 				)
@@ -261,7 +264,7 @@ class JobStore {
 			return;
 		}
 
-		$this->terminal( (int) $job->id, self::STATUS_FAILED, $this->trim_error( $error ) );
+		$this->terminal( (int) $job->id, self::STATUS_FAILED, $this->trim_error( $error ), (string) $reason );
 	}
 
 	/**
@@ -270,16 +273,18 @@ class JobStore {
 	 * @param int    $id     Job id.
 	 * @param string $status Terminal status.
 	 * @param string $error  Error text.
+	 * @param string $reason Failure category, if any.
 	 * @return void
 	 */
-	private function terminal( $id, $status, $error ) {
+	private function terminal( $id, $status, $error, $reason = '' ) {
 		global $wpdb;
 		$table = $this->table();
 		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET status = %s, dedup_key = NULL, lease_token = NULL, lease_expires = NULL, error = %s, updated = %s WHERE id = %d",
+				"UPDATE `{$table}` SET status = %s, dedup_key = NULL, lease_token = NULL, lease_expires = NULL, error = %s, reason = %s, updated = %s WHERE id = %d",
 				$status,
 				$error,
+				(string) $reason,
 				$this->now(),
 				(int) $id
 			)
@@ -346,7 +351,7 @@ class JobStore {
 		}
 		return (bool) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
 			$wpdb->prepare(
-				"UPDATE `{$table}` SET status = %s, attempts = 0, retry_after = NULL, error = NULL, dedup_key = %s, updated = %s WHERE id = %d",
+				"UPDATE `{$table}` SET status = %s, attempts = 0, retry_after = NULL, error = NULL, reason = NULL, dedup_key = %s, updated = %s WHERE id = %d",
 				self::STATUS_PENDING,
 				$this->dedup_key( (int) $job->post_id, (string) $job->locale ),
 				$this->now(),

@@ -101,16 +101,31 @@ class HttpClient {
 	/**
 	 * Classify an HTTP status into retry behaviour.
 	 *
-	 * @param int        $code    HTTP status code.
-	 * @param array|null $headers Response headers (for Retry-After).
+	 * The optional decoded error body lets us tell a transient rate limit (worth
+	 * retrying) apart from an exhausted quota or empty balance (not worth
+	 * retrying, because only the account owner can fix it). Several providers
+	 * report both with the same status code — OpenAI/Groq use HTTP 429 for each,
+	 * Gemini uses 429 RESOURCE_EXHAUSTED, Anthropic reports an empty balance as a
+	 * 400 — so the distinction lives in the body, not the status line.
+	 *
+	 * @param int               $code    HTTP status code.
+	 * @param array|null        $headers Response headers (for Retry-After).
+	 * @param array|string|null $body    Decoded error body (array) or raw string.
 	 * @return array{retryable:bool,retry_after:int|null,reason:string}
 	 */
-	public static function classify( $code, $headers = null ) {
+	public static function classify( $code, $headers = null, $body = null ) {
 		$retry_after = null;
 		if ( is_array( $headers ) && isset( $headers['retry-after'] ) ) {
 			$retry_after = is_numeric( $headers['retry-after'] ) ? (int) $headers['retry-after'] : null;
 		}
 
+		if ( self::looks_like_quota( $code, $body ) ) {
+			return array(
+				'retryable'   => false,
+				'retry_after' => null,
+				'reason'      => 'quota',
+			);
+		}
 		if ( 429 === $code ) {
 			return array(
 				'retryable'   => true,
@@ -144,5 +159,62 @@ class HttpClient {
 			'retry_after' => null,
 			'reason'      => 'ok',
 		);
+	}
+
+	/**
+	 * Whether an error response indicates an exhausted quota, empty balance or
+	 * a billing problem rather than a transient condition.
+	 *
+	 * A plain HTTP 402 (Payment Required) always qualifies. For 400/403/429 the
+	 * body is inspected for provider markers (OpenAI insufficient_quota, Gemini
+	 * RESOURCE_EXHAUSTED, Anthropic "credit balance is too low", and similar) so
+	 * that an ordinary rate limit or bad request is not mistaken for one.
+	 *
+	 * @param int               $code HTTP status code.
+	 * @param array|string|null $body Decoded error body (array) or raw string.
+	 * @return bool
+	 */
+	private static function looks_like_quota( $code, $body ) {
+		$code = (int) $code;
+		if ( 402 === $code ) {
+			return true;
+		}
+		if ( ! in_array( $code, array( 400, 403, 429 ), true ) ) {
+			return false;
+		}
+
+		$hay = '';
+		if ( is_array( $body ) && isset( $body['error'] ) && is_array( $body['error'] ) ) {
+			foreach ( array( 'type', 'code', 'status', 'message' ) as $key ) {
+				if ( isset( $body['error'][ $key ] ) && is_scalar( $body['error'][ $key ] ) ) {
+					$hay .= ' ' . strtolower( (string) $body['error'][ $key ] );
+				}
+			}
+		} elseif ( is_string( $body ) ) {
+			$hay = strtolower( $body );
+		}
+		if ( '' === $hay ) {
+			return false;
+		}
+
+		$needles = array(
+			'insufficient_quota',
+			'insufficient quota',
+			'exceeded your current quota',
+			'quota',
+			'resource_exhausted',
+			'billing',
+			'credit balance',
+			'credit_balance',
+			'out of credit',
+			'balance is too low',
+			'payment required',
+		);
+		foreach ( $needles as $needle ) {
+			if ( false !== strpos( $hay, $needle ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

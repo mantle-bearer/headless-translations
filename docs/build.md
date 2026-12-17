@@ -44,13 +44,23 @@ What they cover: migration preservation, storage versioning and the stale-result
 Produce a distributable ZIP without the dev tooling:
 
 ```bash
-rm -rf dist && mkdir -p dist/headless-translations
-rsync -a --exclude vendor --exclude node_modules --exclude tests --exclude dist \
-  --exclude .git --exclude 'composer.*' --exclude 'phpunit.xml.dist' \
-  --exclude 'phpcs.xml.dist' --exclude 'package*.json' \
-  ./ dist/headless-translations/
-( cd dist && zip -rq headless-translations.zip headless-translations )
+bin/build-zip.sh
 ```
+
+This stages the runtime files (plugin bootstrap, `includes/`, `assets/`, `docs/`,
+`readme.txt`, `README.md`, `LICENSE`) into `dist/headless-translations/` and
+writes **`release/headless-translations.zip`**. The staging folder — and so the
+installed plugin directory — is named `headless-translations` regardless of the
+public display name, so the text domain and stored identifiers stay valid.
+
+Everything used only for development (`vendor/`, `tests/`, `node_modules/`,
+`bin/`, `composer.*`, `phpunit.xml.dist`, `phpcs.xml.dist`, `package*.json`,
+`.eslintrc.json`, VCS metadata) is excluded.
+
+`release/headless-translations.zip` is committed to the repository so it can be
+downloaded and uploaded directly in **Plugins → Add New → Upload Plugin**. It is
+a build artifact: regenerate it with `bin/build-zip.sh` after any change, or
+distribute via a GitHub Release / CI artifact once the repository has a remote.
 
 ## Notes
 

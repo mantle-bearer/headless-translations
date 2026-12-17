@@ -8,6 +8,18 @@
 	function el( id ) { return document.getElementById( id ); }
 	function esc( s ) { var d = document.createElement( 'div' ); d.textContent = s == null ? '' : String( s ); return d.innerHTML; }
 
+	var TEST_REASONS = {
+		quota: 'Out of quota / credit',
+		auth: 'Invalid API key',
+		rate_limited: 'Rate limited',
+		server: 'Provider server error',
+		request: 'Request rejected',
+		config: 'Not configured'
+	};
+	function testLabel( reason, error ) {
+		return TEST_REASONS[ reason ] || error || 'Failed';
+	}
+
 	function init() {
 		var typeSel = el( 'hlt-conn-type' );
 		( cfg.providerTypes || [] ).forEach( function ( t ) {
@@ -65,7 +77,8 @@
 		if ( span ) { span.textContent = 'Testing…'; }
 		api( { path: '/hlt/v2/connections/' + encodeURIComponent( id ) + '/test', method: 'POST' } ).then( function ( r ) {
 			if ( ! span ) { return; }
-			span.innerHTML = r.ok ? '<span class="hlt-ok">OK</span>' : '<span class="hlt-error">' + esc( r.error || 'Failed' ) + '</span>';
+			if ( r.ok ) { span.innerHTML = '<span class="hlt-ok">OK</span>'; return; }
+			span.innerHTML = '<span class="hlt-error" title="' + esc( r.error || '' ) + '">' + esc( testLabel( r.reason, r.error ) ) + '</span>';
 		} ).catch( function ( e ) { if ( span ) { span.innerHTML = '<span class="hlt-error">' + esc( e.message || 'Error' ) + '</span>'; } } );
 	}
 

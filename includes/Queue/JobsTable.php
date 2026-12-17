@@ -21,7 +21,7 @@ class JobsTable {
 	/**
 	 * Schema version of the jobs table. Bumped when columns change.
 	 */
-	const SCHEMA = 1;
+	const SCHEMA = 2;
 
 	/**
 	 * Fully-qualified table name.
@@ -61,6 +61,7 @@ class JobsTable {
 			dedup_key varchar(191) DEFAULT NULL,
 			payload longtext NULL,
 			error text NULL,
+			reason varchar(32) DEFAULT NULL,
 			created datetime NOT NULL,
 			updated datetime NOT NULL,
 			PRIMARY KEY  (id),

@@ -195,10 +195,12 @@ class ConnectionsController {
 		}
 		$result = $provider->test();
 		if ( is_wp_error( $result ) ) {
+			$data = $result->get_error_data();
 			return new WP_REST_Response(
 				array(
-					'ok'    => false,
-					'error' => $result->get_error_message(),
+					'ok'     => false,
+					'error'  => $result->get_error_message(),
+					'reason' => ( is_array( $data ) && ! empty( $data['reason'] ) ) ? (string) $data['reason'] : '',
 				),
 				200
 			);

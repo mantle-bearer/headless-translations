@@ -113,7 +113,7 @@ class Worker {
 			$data        = $result->get_error_data();
 			$retryable   = $this->is_retryable( $result );
 			$retry_after = ( is_array( $data ) && ! empty( $data['retry_after'] ) ) ? (int) $data['retry_after'] : 0;
-			$this->store->fail( $job, $result->get_error_code() . ': ' . $result->get_error_message(), $retryable, $retry_after, $this->max_attempts() );
+			$this->store->fail( $job, $result->get_error_code() . ': ' . $result->get_error_message(), $retryable, $retry_after, $this->max_attempts(), $this->reason_for( $result ) );
 			return;
 		}
 
@@ -145,6 +145,46 @@ class Worker {
 		// Whether written or superseded by newer work, the job is finished.
 		$this->store->complete( (int) $job->id );
 		unset( $committed );
+	}
+
+	/**
+	 * Codes mapped to a failure category for display when the provider layer
+	 * did not already classify the error.
+	 */
+	const REASON_BY_CODE = array(
+		'hlt_no_key'              => 'config',
+		'hlt_not_configured'      => 'config',
+		'hlt_no_connection'       => 'config',
+		'hlt_disabled_connection' => 'config',
+		'hlt_unknown_provider'    => 'config',
+		'hlt_same_locale'         => 'config',
+		'hlt_bad_url'             => 'config',
+		'hlt_insecure_url'        => 'config',
+		'hlt_blocked_url'         => 'config',
+		'hlt_truncated'           => 'content',
+		'hlt_bad_reply'           => 'content',
+		'hlt_empty'               => 'content',
+		'hlt_refused'             => 'content',
+		'hlt_incomplete'          => 'content',
+		'hlt_protected_lost'      => 'content',
+		'hlt_empty_title'         => 'content',
+	);
+
+	/**
+	 * The failure category for an error: the provider-supplied reason when
+	 * present, otherwise one mapped from the error code (falling back to a
+	 * transient network category for unknown/transport failures).
+	 *
+	 * @param \WP_Error $error Error.
+	 * @return string
+	 */
+	private function reason_for( $error ) {
+		$data = $error->get_error_data();
+		if ( is_array( $data ) && ! empty( $data['reason'] ) ) {
+			return (string) $data['reason'];
+		}
+		$code = $error->get_error_code();
+		return isset( self::REASON_BY_CODE[ $code ] ) ? self::REASON_BY_CODE[ $code ] : 'network';
 	}
 
 	/**

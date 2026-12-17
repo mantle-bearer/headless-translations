@@ -26,8 +26,9 @@ class Migrator {
 	 *
 	 * 0 = fresh/legacy single-file era (no version recorded).
 	 * 1 = component architecture; default connection seeded; queue table ensured.
+	 * 2 = queue table gains a `reason` column classifying why a job failed.
 	 */
-	const DB_VERSION = 1;
+	const DB_VERSION = 2;
 
 	/**
 	 * Option that records the applied database version.
@@ -48,6 +49,9 @@ class Migrator {
 		if ( $current < 1 ) {
 			$this->to_1();
 		}
+		if ( $current < 2 ) {
+			$this->to_2();
+		}
 
 		update_option( self::OPTION, self::DB_VERSION, true );
 	}
@@ -65,6 +69,19 @@ class Migrator {
 		}
 
 		$this->seed_default_connection();
+	}
+
+	/**
+	 * Migration to version 2.
+	 *
+	 * Adds the `reason` column to the queue table so failures can be shown with
+	 * a plain-language category (out of quota, invalid key, rate limited, …).
+	 * dbDelta applies the new column in place and leaves existing rows untouched.
+	 *
+	 * @return void
+	 */
+	private function to_2() {
+		JobsTable::create();
 	}
 
 	/**

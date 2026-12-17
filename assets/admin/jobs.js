@@ -8,6 +8,26 @@
 	function el( id ) { return document.getElementById( id ); }
 	function esc( s ) { var d = document.createElement( 'div' ); d.textContent = s == null ? '' : String( s ); return d.innerHTML; }
 
+	var REASONS = {
+		quota: { label: 'Out of quota / credit', cls: 'missing' },
+		auth: { label: 'Invalid API key', cls: 'missing' },
+		rate_limited: { label: 'Rate limited — will retry', cls: '' },
+		server: { label: 'Provider error — will retry', cls: '' },
+		network: { label: 'Network error — will retry', cls: '' },
+		request: { label: 'Request rejected', cls: 'missing' },
+		content: { label: 'Unusable AI output', cls: 'missing' },
+		config: { label: 'Not configured', cls: 'missing' },
+		stalled: { label: 'Stalled', cls: 'missing' }
+	};
+
+	function errorCell( j ) {
+		if ( ! j.error && ! j.reason ) { return ''; }
+		var r = REASONS[ j.reason ];
+		var badge = r ? '<span class="hlt-badge ' + r.cls + '">' + esc( r.label ) + '</span> ' : '';
+		// Full provider message on hover; concise category in view.
+		return '<span title="' + esc( j.error || '' ) + '">' + badge + '<span class="hlt-muted">' + esc( j.error || '' ) + '</span></span>';
+	}
+
 	function init() {
 		el( 'hlt-refresh' ).addEventListener( 'click', refresh );
 		el( 'hlt-pause' ).addEventListener( 'click', togglePause );
@@ -50,7 +70,7 @@
 		var html = '<table class="widefat"><thead><tr><th>ID</th><th>Post</th><th>Lang</th><th>Status</th><th>Tries</th><th>Error</th><th></th></tr></thead><tbody>';
 		jobs.forEach( function ( j ) {
 			html += '<tr><td>' + j.id + '</td><td>' + j.post_id + '</td><td>' + esc( j.locale ) + '</td>'
-				+ '<td>' + esc( j.status ) + '</td><td>' + j.attempts + '</td><td class="hlt-muted">' + esc( j.error || '' ) + '</td><td>'
+				+ '<td>' + esc( j.status ) + '</td><td>' + j.attempts + '</td><td>' + errorCell( j ) + '</td><td>'
 				+ ( j.status === 'failed' ? '<button class="button hlt-retry" data-id="' + j.id + '">Retry</button> ' : '' )
 				+ ( j.status === 'pending' || j.status === 'claimed' ? '<button class="button hlt-cancel" data-id="' + j.id + '">Cancel</button>' : '' )
 				+ '</td></tr>';

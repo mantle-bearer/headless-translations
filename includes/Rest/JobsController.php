@@ -192,6 +192,7 @@ class JobsController {
 			'connection'  => (string) $job->connection,
 			'retry_after' => $job->retry_after,
 			'error'       => $job->error,
+			'reason'      => isset( $job->reason ) ? (string) $job->reason : '',
 			'created'     => (string) $job->created,
 			'updated'     => (string) $job->updated,
 		);
