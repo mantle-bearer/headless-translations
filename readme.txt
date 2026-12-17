@@ -4,7 +4,7 @@ Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,6 +63,11 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 
 == Changelog ==
 
+= 2.1.0 =
+* Throughput control: a configurable "Jobs per run" setting, and a "Process now" button on the Jobs screen to drain the queue immediately without WP-Cron or WP-CLI.
+* Provider fallback: optional ordered fallback connections; a transient provider error (overloaded, rate limited, network) advances the job to the next provider instead of only retrying the same one.
+* Progress visibility: a per-post "Translations" column showing available vs. target languages (with outdated flagged), and a completion progress bar on the Jobs screen.
+
 = 2.0.0 =
 * New multi-file architecture under the `HLT\` namespace (behaviour of existing installs preserved).
 * Named AI connections with adapters for Gemini (native), Anthropic (Messages), Groq and OpenAI-compatible APIs; credentials stored separately and never exposed, with constant/environment overrides and SSRF protection.
@@ -79,6 +84,9 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 * Single-file OpenAI-compatible translation with a `translations` REST field.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+Adds throughput controls, provider fallback and per-post translation progress. Safe in-place update; no data changes.
 
 = 2.0.0 =
 Existing translations and settings are preserved and migrated automatically. Your old provider settings become a "Default (migrated)" connection; review it under Translations → AI connections.

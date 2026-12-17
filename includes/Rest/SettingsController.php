@@ -65,6 +65,8 @@ class SettingsController {
 				'locales'                  => Locales::all(),
 				'source_locale'            => Locales::source(),
 				'queue_paused'             => (bool) get_option( 'hlt_queue_paused', false ),
+				'batch_per_run'            => \HLT\Queue\Scheduler::per_run(),
+				'fallbacks'                => array_values( (array) get_option( 'hlt_fallbacks', array() ) ),
 				'translate_alt'            => (bool) get_option( 'hlt_translate_alt', false ),
 				'delete_data_on_uninstall' => (bool) get_option( 'hlt_delete_data_on_uninstall', false ),
 				'batch_limit'              => BatchesController::item_limit(),
@@ -100,6 +102,15 @@ class SettingsController {
 		}
 		if ( null !== $req->get_param( 'queue_paused' ) ) {
 			update_option( 'hlt_queue_paused', (bool) $req->get_param( 'queue_paused' ) );
+		}
+		if ( null !== $req->get_param( 'batch_per_run' ) ) {
+			$per = (int) $req->get_param( 'batch_per_run' );
+			$per = max( 1, min( 200, $per ) );
+			update_option( 'hlt_batch_per_run', $per );
+		}
+		if ( null !== $req->get_param( 'fallbacks' ) ) {
+			$ids = array_values( array_filter( array_map( 'sanitize_key', (array) $req->get_param( 'fallbacks' ) ) ) );
+			update_option( 'hlt_fallbacks', array_values( array_unique( $ids ) ) );
 		}
 		if ( null !== $req->get_param( 'translate_alt' ) ) {
 			update_option( 'hlt_translate_alt', (bool) $req->get_param( 'translate_alt' ) );

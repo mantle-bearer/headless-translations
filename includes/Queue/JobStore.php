@@ -443,6 +443,31 @@ class JobStore {
 	}
 
 	/**
+	 * Persist the active connection index into a job's payload.
+	 *
+	 * Used by the worker to advance through the provider fallback chain between
+	 * retries. Leaves every other payload value untouched.
+	 *
+	 * @param int $id    Job id.
+	 * @param int $index New connection index.
+	 * @return void
+	 */
+	public function set_conn_index( $id, $index ) {
+		global $wpdb;
+		$table                 = $this->table();
+		$job                   = $this->get( (int) $id );
+		$payload               = $job ? $this->payload( $job ) : array();
+		$payload['conn_index'] = (int) $index;
+		$wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->prepare(
+				"UPDATE `{$table}` SET payload = %s WHERE id = %d",
+				wp_json_encode( $payload ),
+				(int) $id
+			)
+		);
+	}
+
+	/**
 	 * Decode a job's payload.
 	 *
 	 * @param object $job Job row.

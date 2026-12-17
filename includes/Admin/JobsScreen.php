@@ -30,10 +30,13 @@ class JobsScreen {
 
 			<div class="hlt-health" id="hlt-health" aria-live="polite"></div>
 
+			<div class="hlt-progress" id="hlt-progress" aria-live="polite"></div>
+
 			<p class="hlt-queue-controls">
+				<button type="button" class="button button-primary" id="hlt-run"><?php esc_html_e( 'Process now', 'headless-translations' ); ?></button>
 				<button type="button" class="button" id="hlt-refresh"><?php esc_html_e( 'Refresh', 'headless-translations' ); ?></button>
 				<button type="button" class="button" id="hlt-pause"></button>
-				<span class="description"><?php esc_html_e( 'WP-Cron runs on site traffic. On low-traffic or headless sites, drive the queue with system cron or "wp hlt run-queue".', 'headless-translations' ); ?></span>
+				<span class="description"><?php esc_html_e( '"Process now" runs a batch immediately. Otherwise WP-Cron runs on site traffic; on headless sites drive the queue with system cron or "wp hlt run-queue".', 'headless-translations' ); ?></span>
 			</p>
 
 			<div id="hlt-jobs-list" aria-live="polite"></div>

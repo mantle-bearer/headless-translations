@@ -24,6 +24,24 @@ The worker is triggered by a WP-Cron event. **WP-Cron only fires on site traffic
   wp hlt status
   ```
 
+## Throughput & manual runs
+
+Each cron tick (or **Process now**) handles **Jobs per run** jobs — set it under
+Translations → Settings → Queue (1–200, default 10), or override with the
+`hlt_batch_per_run` filter. The **Process now** button on the Jobs screen runs a
+bounded batch immediately, so you can drain the queue without waiting for WP-Cron
+or using WP-CLI.
+
+## Provider fallback
+
+Configure ordered **Fallback connections** under Translations → Settings → Queue.
+When a job hits a *transient* provider error (overloaded, rate limited, network),
+the worker advances it to the next connection in the chain for the retry, instead
+of only retrying the same provider. Terminal errors (out of quota, invalid key,
+unusable output) do not fail over — they stop immediately so the real cause is
+visible. The Jobs screen shows a small "→ connection" marker when a job has failed
+over.
+
 ## Health
 
 The **Jobs** admin screen shows status counts, stalled (expired-lease) jobs, and lets you pause/resume the queue and retry/cancel jobs. Stalled jobs are automatically reclaimed to `pending` on the next run (until they exceed the attempt ceiling, after which they fail).

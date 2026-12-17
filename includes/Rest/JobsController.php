@@ -7,7 +7,10 @@
 
 namespace HLT\Rest;
 
+use HLT\Queue\Fallbacks;
 use HLT\Queue\JobStore;
+use HLT\Queue\Scheduler;
+use HLT\Queue\Worker;
 use HLT\Support\Locales;
 use WP_Error;
 use WP_REST_Response;
@@ -57,6 +60,19 @@ class JobsController {
 					'batch'    => array( 'type' => 'string' ),
 					'page'     => array( 'type' => 'integer' ),
 					'per_page' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/jobs/run',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => array( $this, 'can_list' ),
+				'callback'            => array( $this, 'run' ),
+				'args'                => array(
+					'max' => array( 'type' => 'integer' ),
 				),
 			)
 		);
@@ -138,6 +154,28 @@ class JobsController {
 	}
 
 	/**
+	 * Process a bounded batch of jobs immediately (a manual queue kick).
+	 *
+	 * Lets an administrator drain pending work without waiting for WP-Cron or
+	 * using WP-CLI. Bounded so the request cannot run unduly long.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public function run( $req ) {
+		$max       = isset( $req['max'] ) ? (int) $req['max'] : Scheduler::per_run();
+		$max       = max( 1, min( 50, $max ) );
+		$processed = ( new Worker() )->run_batch( $max );
+		return new WP_REST_Response(
+			array(
+				'processed' => (int) $processed,
+				'counts'    => $this->store->status_counts(),
+			),
+			200
+		);
+	}
+
+	/**
 	 * Show one job.
 	 *
 	 * @param \WP_REST_Request $req Request.
@@ -181,6 +219,9 @@ class JobsController {
 	 * @return array
 	 */
 	private function present( $job ) {
+		$payload    = $this->store->payload( $job );
+		$conn_index = isset( $payload['conn_index'] ) ? (int) $payload['conn_index'] : 0;
+
 		return array(
 			'id'          => (int) $job->id,
 			'post_id'     => (int) $job->post_id,
@@ -190,6 +231,7 @@ class JobsController {
 			'attempts'    => (int) $job->attempts,
 			'batch'       => (string) $job->batch,
 			'connection'  => (string) $job->connection,
+			'active'      => Fallbacks::active( (string) $job->connection, $conn_index ),
 			'retry_after' => $job->retry_after,
 			'error'       => $job->error,
 			'reason'      => isset( $job->reason ) ? (string) $job->reason : '',
