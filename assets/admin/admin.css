@@ -1,0 +1,29 @@
+/* Headless Translations admin styles. */
+.hlt-wrap .hlt-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 16px 0; }
+.hlt-wrap .hlt-filters label { display: flex; flex-direction: column; font-weight: 600; }
+.hlt-wrap .hlt-filters input,
+.hlt-wrap .hlt-filters select { margin-top: 4px; }
+.hlt-list { margin: 12px 0; }
+.hlt-list table { width: 100%; border-collapse: collapse; }
+.hlt-list th, .hlt-list td { text-align: left; padding: 8px; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+.hlt-badge { display: inline-block; padding: 1px 6px; margin: 1px; border-radius: 3px; font-size: 11px; line-height: 1.6; }
+.hlt-badge.ok { background: #e6f4ea; color: #1e7e34; }
+.hlt-badge.missing { background: #f1f1f1; color: #555; }
+.hlt-badge.outdated { background: #fcf3e3; color: #8a6d3b; }
+.hlt-badge.manual { background: #e7effa; color: #2256a8; }
+.hlt-targets { margin: 16px 0; padding: 12px; border: 1px solid #dcdcde; }
+.hlt-targets #hlt-locales { display: flex; flex-wrap: wrap; gap: 10px; }
+.hlt-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 12px; }
+.hlt-counts { font-weight: 600; margin: 0; }
+.hlt-pager { margin: 8px 0; }
+.hlt-form p { margin: 10px 0; }
+.hlt-form input[type="text"],
+.hlt-form input[type="url"],
+.hlt-form input[type="password"] { width: 360px; max-width: 100%; }
+.hlt-health { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0; }
+.hlt-health .hlt-stat { padding: 8px 14px; background: #fff; border: 1px solid #dcdcde; border-radius: 4px; }
+.hlt-health .hlt-stat strong { display: block; font-size: 20px; }
+.hlt-error { color: #b32d2e; }
+.hlt-ok { color: #1e7e34; }
+.hlt-conn { padding: 10px; border: 1px solid #dcdcde; margin: 8px 0; border-radius: 4px; }
+.hlt-muted { color: #777; }

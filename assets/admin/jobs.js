@@ -1,0 +1,77 @@
+/* global HLT */
+( function () {
+	'use strict';
+
+	var api = window.wp && window.wp.apiFetch;
+	var paused = false;
+
+	function el( id ) { return document.getElementById( id ); }
+	function esc( s ) { var d = document.createElement( 'div' ); d.textContent = s == null ? '' : String( s ); return d.innerHTML; }
+
+	function init() {
+		el( 'hlt-refresh' ).addEventListener( 'click', refresh );
+		el( 'hlt-pause' ).addEventListener( 'click', togglePause );
+		loadSettings();
+		refresh();
+	}
+
+	function loadSettings() {
+		api( { path: '/hlt/v2/settings' } ).then( function ( s ) {
+			paused = !! s.queue_paused;
+			renderPauseButton();
+		} ).catch( function () {} );
+	}
+
+	function renderPauseButton() {
+		el( 'hlt-pause' ).textContent = paused ? 'Resume queue' : 'Pause queue';
+	}
+
+	function togglePause() {
+		api( { path: '/hlt/v2/settings', method: 'POST', data: { queue_paused: ! paused } } ).then( function ( s ) {
+			paused = !! s.queue_paused; renderPauseButton();
+		} ).catch( function () {} );
+	}
+
+	function refresh() {
+		api( { path: '/hlt/v2/jobs?per_page=50' } ).then( function ( r ) { render( r.jobs || [] ); } )
+			.catch( function ( e ) { el( 'hlt-jobs-list' ).innerHTML = '<p class="hlt-error">' + esc( e.message || 'Error' ) + '</p>'; } );
+	}
+
+	function render( jobs ) {
+		var counts = {};
+		jobs.forEach( function ( j ) { counts[ j.status ] = ( counts[ j.status ] || 0 ) + 1; } );
+		var health = '';
+		[ 'pending', 'claimed', 'done', 'failed', 'cancelled' ].forEach( function ( s ) {
+			health += '<div class="hlt-stat"><strong>' + ( counts[ s ] || 0 ) + '</strong>' + esc( s ) + '</div>';
+		} );
+		el( 'hlt-health' ).innerHTML = health;
+
+		if ( ! jobs.length ) { el( 'hlt-jobs-list' ).innerHTML = '<p>' + esc( 'No jobs yet.' ) + '</p>'; return; }
+		var html = '<table class="widefat"><thead><tr><th>ID</th><th>Post</th><th>Lang</th><th>Status</th><th>Tries</th><th>Error</th><th></th></tr></thead><tbody>';
+		jobs.forEach( function ( j ) {
+			html += '<tr><td>' + j.id + '</td><td>' + j.post_id + '</td><td>' + esc( j.locale ) + '</td>'
+				+ '<td>' + esc( j.status ) + '</td><td>' + j.attempts + '</td><td class="hlt-muted">' + esc( j.error || '' ) + '</td><td>'
+				+ ( j.status === 'failed' ? '<button class="button hlt-retry" data-id="' + j.id + '">Retry</button> ' : '' )
+				+ ( j.status === 'pending' || j.status === 'claimed' ? '<button class="button hlt-cancel" data-id="' + j.id + '">Cancel</button>' : '' )
+				+ '</td></tr>';
+		} );
+		html += '</tbody></table>';
+		el( 'hlt-jobs-list' ).innerHTML = html;
+		bind();
+	}
+
+	function bind() {
+		Array.prototype.forEach.call( document.querySelectorAll( '.hlt-retry' ), function ( b ) {
+			b.addEventListener( 'click', function () { act( b.dataset.id, 'retry' ); } );
+		} );
+		Array.prototype.forEach.call( document.querySelectorAll( '.hlt-cancel' ), function ( b ) {
+			b.addEventListener( 'click', function () { act( b.dataset.id, 'cancel' ); } );
+		} );
+	}
+
+	function act( id, action ) {
+		api( { path: '/hlt/v2/jobs/' + id + '/' + action, method: 'POST' } ).then( refresh ).catch( refresh );
+	}
+
+	if ( api ) { document.addEventListener( 'DOMContentLoaded', init ); }
+}() );

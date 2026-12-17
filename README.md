@@ -1,83 +1,49 @@
-# Headless Translations
+# WP SI Headless translations
 
-A small WordPress plugin for headless sites. It **translates** each post's title, excerpt and content with an AI API of your choice, stores the result on the post, and serves it from the REST API as `translations`. GPL-2.0-or-later, no Pro tier, no dependencies.
+A free, general-purpose WordPress translation plugin with first-class REST support. It adds AI-assisted and manual translations to any public, REST-enabled post type and serves them through the REST API for a headless frontend (or any client). GPL-2.0-or-later, no Pro tier, no runtime dependencies.
 
-You bring the translation engine (any OpenAI-compatible chat API, so Google Gemini's free tier works). The plugin has no paid features of its own.
+You bring the AI engine — Google Gemini (native), Anthropic (Messages), or any OpenAI-compatible chat API. Every feature is free; external providers may charge their own costs and quotas.
 
-## Install and set up
+It does **not** add frontend language routing, rewrites, redirects or a translation widget. Original content and URLs are left untouched.
 
-1. Upload the folder (Plugins → Add New → Upload Plugin, or copy to `wp-content/plugins/`) and activate.
-2. **Settings → General**:
-   - **Translation locales**: extra languages, comma-separated, e.g. `fr,es,pt-BR`.
-   - **Translation API URL**: default is Google Gemini's OpenAI-compatible endpoint. Change it to use another provider.
-   - **Translation API key**: for Gemini, create one at [aistudio.google.com](https://aistudio.google.com).
-   - **Translation model**: the model id from your provider (see "Free providers" below).
-3. Edit a post, save it, open the **Translations** box, expand a language and click **Translate from saved post**. The fields fill in; review them and click **Update** to store them. You can also type or edit translations by hand.
+## Highlights
 
-The button translates the last *saved* version of the post, so save your changes first.
+- **Structured pipeline** — extracts translatable text, protects markup/URLs/media/shortcodes/code, translates only the text, validates the response, and reinserts it. Whole HTML documents are never handed to a model to "preserve". Block and classic editor content supported.
+- **Named connections** — multiple providers; keys stored apart and never exposed, with constant/env overrides and SSRF protection.
+- **Durable queue** — custom table, atomic leasing, de-dup, retries with backoff, pause/resume/cancel/retry, WP-Cron and `wp hlt run-queue`. A late or failed result never overwrites newer work.
+- **REST** — unchanged public `translations` field plus an authenticated, versioned `hlt/v2` namespace for translations, batches, jobs, connections and settings.
+- **Automation** (opt-in) on publish, and **ACF** text/textarea/WYSIWYG translation (incl. nested fields) with a deliberate public allowlist.
+- **Safe upgrades** — idempotent migration from 1.x; existing translations and settings preserved.
 
-## Free providers (check before relying on them)
+## Architecture
 
-Any service with an OpenAI-compatible `/chat/completions` API works: set its base URL, key and model id.
-
-- **Google Gemini**: Google's pricing page lists several Flash and Flash-Lite models as "free of charge" on the free tier. Rate limits are shown in AI Studio. Google states that free-tier content is used to improve its products, so don't translate unpublished or confidential drafts with a free key. Free status of individual models changes (Google lists Gemini 3.8 Flash as free only until 31 December 2026), so prefer a Flash-Lite model and re-check the page occasionally.
-- Others (Groq, Mistral, OpenRouter, a local Ollama server, ...) also work if they offer an OpenAI-compatible endpoint; their free limits are their own.
-
-Machine translation is not perfect. Have a native speaker review anything important.
-
-## REST API
-
-Read (public, like the rest of the post):
-
-`GET /wp-json/wp/v2/posts/123?_fields=id,translations`
-
-```json
-{
-  "id": 123,
-  "translations": {
-    "fr": { "title": "Bonjour", "excerpt": "Résumé", "content": "<p>Salut</p>" }
-  }
-}
+```text
+headless-translations.php     bootstrap (headers, constants, autoloader)
+includes/
+  Support/       locales, post types, sanitize, fingerprint, lock
+  Storage/       TranslationStore (versioned, locked, state)
+  Providers/     interface, Gemini, Anthropic, OpenAICompatible, HttpClient (SSRF), Connections
+  Content/       Pipeline, HtmlFragment (scanner), Protector
+  ACF/           optional field discovery + nested extraction
+  Queue/         JobsTable, JobStore, Worker, Scheduler, Batch, CLI
+  Automation/    publish-time scheduling
+  Admin/         menu, four screens, editor meta box
+  Rest/          V1Compat + v2 controllers + permissions
+  Migrations/    versioned migrator
+assets/admin/    bundled JS/CSS (no build step, no CDN)
+tests/           WP PHPUnit integration suite + fixtures
+docs/            admin, rest, providers-privacy, queue, hooks, build
 ```
 
-Posts with no translations return `"translations": {}`. Works on every public REST-enabled post type except media (change with the `hlt_post_types` filter).
+## Documentation
 
-Write (needs normal WordPress auth, e.g. an Application Password). Only the locales you send are changed:
+- [Administrator guide](docs/admin.md)
+- [REST API](docs/rest.md)
+- [Providers & privacy](docs/providers-privacy.md)
+- [Queue & scheduler](docs/queue.md)
+- [Developer hooks](docs/hooks.md)
+- [Build, test & release](docs/build.md)
 
-```bash
-curl -u user:app-password -X POST "https://example.com/wp-json/wp/v2/posts/123" \
-  -H "Content-Type: application/json" \
-  -d '{"translations":{"fr":{"title":"Bonjour","content":"<p>Salut</p>"}}}'
-```
+## Status
 
-Translate from a script (returns the translation, does not store it; send it to the endpoint above to store):
-
-```bash
-curl -u user:app-password -X POST "https://example.com/wp-json/hlt/v1/translate" \
-  -H "Content-Type: application/json" -d '{"post_id":123,"locale":"fr"}'
-```
-
-## Using it from Next.js
-
-```ts
-const post = await fetch(`${WP}/wp-json/wp/v2/posts?slug=${slug}&_fields=title,content,excerpt,translations`)
-  .then((r) => r.json())
-  .then((rows) => rows[0]);
-
-const t = post.translations?.[locale];
-const title = t?.title || post.title.rendered; // fall back to the original language
-```
-
-## Behaviour worth knowing
-
-- Translation sends the post's title, excerpt and rendered HTML content to the API you configured. HTML tags, attributes and URLs are kept.
-- Everything stored (typed or AI-generated) is sanitized: title and excerpt as plain text, content with `wp_kses_post`. Locales not listed in settings are ignored.
-- Translated content is an HTML textarea, not the block editor, and is returned as stored.
-- Very long articles can exceed a model's output limit; the plugin then shows an error instead of saving a cut-off translation.
-- The API key is stored in the database like other plugin settings.
-- Uninstalling removes the settings but **keeps** saved translations (post meta `_hlt_translations`).
-- If you remove a locale from settings, its text disappears from the editor and is only deleted from a post the next time that post is saved.
-
-## Contributing
-
-Issues and pull requests welcome.
+Backend, REST, queue, automation, ACF and admin UI are implemented; PHP is WordPress-Coding-Standards clean and JS is syntax-checked. The automated tests are WordPress integration tests (see [docs/build.md](docs/build.md)) — run them in a WordPress + MySQL environment.
