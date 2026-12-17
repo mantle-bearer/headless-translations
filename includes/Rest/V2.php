@@ -34,5 +34,6 @@ class V2 {
 		( new JobsController() )->register();
 		( new ConnectionsController() )->register();
 		( new SettingsController() )->register();
+		( new IoController() )->register();
 	}
 }

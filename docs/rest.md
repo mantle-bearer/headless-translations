@@ -63,8 +63,19 @@ curl -u user:app-password -X POST ".../wp-json/hlt/v1/translate" \
 | DELETE | `/hlt/v2/connections/{id}` | manage | Remove a connection |
 | POST | `/hlt/v2/connections/{id}/test` | manage | Test connectivity |
 | GET/POST | `/hlt/v2/settings` | manage | Read / update settings |
+| POST | `/hlt/v2/io/exports/preview` | edit_posts (+ per-post) | Preview an export selection (no side effects) |
+| POST | `/hlt/v2/io/exports` | edit_posts (+ per-post) | Create &amp; start an export |
+| GET | `/hlt/v2/io/exports/{id}` | creator or manage | Export progress &amp; file list |
+| GET | `/hlt/v2/io/exports/{id}/download?file=…` | creator or manage | Download one package file (auth; no public URL) |
+| GET | `/hlt/v2/io/exports/{id}/download?bundle=<locale>` | creator or manage | Download a language's ZIP bundle (auth; no public URL) |
+| POST | `/hlt/v2/io/exports/{id}/cancel` | creator or manage | Cancel an export |
+| POST | `/hlt/v2/io/imports` | edit_posts (+ per-post) | Upload a package file; validate (no save) |
+| GET | `/hlt/v2/io/imports/{id}` | creator or manage | Validation results &amp; import progress |
+| POST | `/hlt/v2/io/imports/{id}/start` | creator or manage | Commit the ready records |
+| POST | `/hlt/v2/io/imports/{id}/cancel` | creator or manage | Cancel an import |
+| GET | `/hlt/v2/io/imports/{id}/report` | creator or manage | Import result report (no secrets) |
 
-GET never mutates state or calls a provider. Connection responses report `has_key` and `key_from` but never the key itself.
+GET never mutates state or calls a provider. Connection responses report `has_key` and `key_from` but never the key itself. The export/import routes power the free [Import &amp; Export workflow](import-export.md); per-object edit permission is enforced for every item, package files are served only through the authenticated download endpoint (never a public URL), and private content is never leaked through status, validation results, download URLs or reports.
 
 ### Start a batch
 

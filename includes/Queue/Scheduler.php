@@ -69,12 +69,20 @@ class Scheduler {
 	}
 
 	/**
-	 * Run the worker.
+	 * Run the translation worker, then advance any export/import operations.
+	 *
+	 * The export/import operations use their own store and files; running them
+	 * on the same heartbeat avoids a second cron schedule while keeping the
+	 * translation queue itself untouched.
 	 *
 	 * @return void
 	 */
 	public function run() {
 		( new Worker() )->run_batch( self::per_run() );
+		if ( class_exists( '\HLT\IO\Worker' ) ) {
+			( new \HLT\IO\Worker() )->run( (int) apply_filters( 'hlt_io_ticks_per_run', 20 ) );
+			\HLT\IO\Retention::maybe_cleanup();
+		}
 	}
 
 	/**

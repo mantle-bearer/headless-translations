@@ -4,7 +4,7 @@ Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -25,6 +25,7 @@ External AI services are not part of the plugin and may impose their own costs, 
 * Optionally translate automatically when content is published.
 * Optionally translate selected ACF text, textarea and WYSIWYG fields (including nested group/repeater/flexible-content fields).
 * Read translations publicly over REST (following the post's own read permissions) and manage them with authenticated REST routes.
+* Export content as versioned JSON packages to translate with any external AI tool or a human translator, then import the completed files back — free, with no API key required.
 
 **What it deliberately does not do**
 
@@ -59,9 +60,18 @@ WP-Cron only fires on site traffic. On low-traffic or headless sites, drive the 
 
 This plugin does not send any data anywhere until you configure a connection and start a translation. When you do, the selected content is sent to the external AI provider you configured, over HTTPS, using the credentials you supplied. The plugin makes no other third-party requests and includes no telemetry.
 
-Suggested privacy-policy text: "When an administrator translates content, the text of that content is sent to the third-party AI provider configured in the Headless Translations plugin for the purpose of machine translation. See that provider's privacy policy for how they handle it."
+The free Import/Export workflow sends nothing anywhere on its own: building, downloading, validating and importing packages never contact an AI service. If you choose to translate an exported package with an external AI tool, you share that content with the tool yourself, outside the plugin — that choice is yours. Exported package files are stored privately on your server and removed after a retention period.
+
+Suggested privacy-policy text: "When an administrator translates content, the text of that content is sent to the third-party AI provider configured in the Headless Translations plugin for the purpose of machine translation. See that provider's privacy policy for how they handle it. If an administrator instead exports content for translation with an external tool, that content is shared with whichever tool the administrator chooses."
 
 == Changelog ==
+
+= 2.2.0 =
+* Free Import/Export workflow: export selected content and target languages as versioned, UTF-8 JSON translation packages (one file per language, split by text volume), hand them to any external AI tool or human translator, then upload the completed files to validate, preview and import. No API key or paid service is required for export, validation or import.
+* Each package bundles concise AI/translator instructions and a JSON Schema; generating or downloading them never contacts an AI service. Download a language as a single ZIP bundle and upload the same ZIP back after translating; archives are read in memory with path-traversal, symlink, entry-count, size and decompression-ratio safeguards.
+* Imports reuse the existing structured pipeline and per-locale versioned storage: translations are reconstructed from validated segments and the trusted live source (never from uploaded HTML), committed with the same concurrency guard so importing one language cannot erase another, and are immediately readable through the existing public REST fields.
+* New authenticated `hlt/v2/io/*` REST endpoints for creating exports, downloading packages (authenticated, never a public URL), uploading for validation, previewing results, and starting/cancelling imports, with a downloadable result report.
+* Uploads are treated as untrusted: size/UTF-8/JSON/duplicate-key/id checks and bounded workload safeguards; private package files are stored outside public reach and removed after a retention period (default 7 days).
 
 = 2.1.0 =
 * Throughput control: a configurable "Jobs per run" setting, and a "Process now" button on the Jobs screen to drain the queue immediately without WP-Cron or WP-CLI.
@@ -84,6 +94,9 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 * Single-file OpenAI-compatible translation with a `translations` REST field.
 
 == Upgrade Notice ==
+
+= 2.2.0 =
+Adds a free export/import workflow for translating with external AI tools or human translators. Safe in-place update; a new operations table is created and existing translations are unchanged.
 
 = 2.1.0 =
 Adds throughput controls, provider fallback and per-post translation progress. Safe in-place update; no data changes.

@@ -7,6 +7,7 @@
 
 namespace HLT\Migrations;
 
+use HLT\IO\OperationsTable;
 use HLT\Queue\JobsTable;
 
 defined( 'ABSPATH' ) || exit;
@@ -27,8 +28,9 @@ class Migrator {
 	 * 0 = fresh/legacy single-file era (no version recorded).
 	 * 1 = component architecture; default connection seeded; queue table ensured.
 	 * 2 = queue table gains a `reason` column classifying why a job failed.
+	 * 3 = export/import operations table for the free translation package workflow.
 	 */
-	const DB_VERSION = 2;
+	const DB_VERSION = 3;
 
 	/**
 	 * Option that records the applied database version.
@@ -51,6 +53,9 @@ class Migrator {
 		}
 		if ( $current < 2 ) {
 			$this->to_2();
+		}
+		if ( $current < 3 ) {
+			$this->to_3();
 		}
 
 		update_option( self::OPTION, self::DB_VERSION, true );
@@ -82,6 +87,18 @@ class Migrator {
 	 */
 	private function to_2() {
 		JobsTable::create();
+	}
+
+	/**
+	 * Migration to version 3.
+	 *
+	 * Creates the export/import operations table. dbDelta creates it in place and
+	 * leaves every other table and all stored translations untouched.
+	 *
+	 * @return void
+	 */
+	private function to_3() {
+		OperationsTable::create();
 	}
 
 	/**

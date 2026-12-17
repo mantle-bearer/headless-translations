@@ -237,6 +237,66 @@ class TranslationStore {
 	}
 
 	/**
+	 * Commit an imported translation with the same concurrency guard as a
+	 * background-generated one, plus truthful import provenance.
+	 *
+	 * Identical in its safety to commit_generated(): the write is refused if the
+	 * stored version advanced past base_version since the import was prepared, so
+	 * a concurrent editor save or a late job can never be silently erased. Only
+	 * the one locale passed is touched; every other locale is left intact.
+	 *
+	 * Imported translations are NOT automatically classed as manually authored;
+	 * the manual flag is only set when the caller passes one (an explicit
+	 * protection choice). Provenance (workflow, package/item ids, timestamp,
+	 * user-supplied translator/provider) is recorded for transparency.
+	 *
+	 * @param int    $post_id      Post ID.
+	 * @param string $locale       Locale.
+	 * @param array  $row          Sanitized {title,excerpt,content}.
+	 * @param int    $base_version Version the import was prepared against.
+	 * @param array  $meta         fingerprint, fields, manual, provenance (array).
+	 * @return int|false New version on success, false if superseded.
+	 */
+	public static function commit_imported( $post_id, $locale, array $row, $base_version, array $meta ) {
+		$post_id = (int) $post_id;
+		Lock::acquire( 'post_' . $post_id );
+		try {
+			$current = self::locale_version( $post_id, $locale );
+			if ( $current !== (int) $base_version ) {
+				return false; // Newer work exists; do not overwrite.
+			}
+
+			$translations            = self::get( $post_id );
+			$translations[ $locale ] = $row;
+			update_post_meta( $post_id, HLT_META, $translations );
+
+			$state       = self::get_state( $post_id );
+			$prev        = isset( $state[ $locale ] ) ? $state[ $locale ] : self::default_state();
+			$new_version = (int) $base_version + 1;
+
+			$provenance = isset( $meta['provenance'] ) && is_array( $meta['provenance'] ) ? $meta['provenance'] : array();
+
+			$state[ $locale ] = array(
+				'version'      => $new_version,
+				'generated_at' => time(),
+				'fingerprint'  => isset( $meta['fingerprint'] ) ? $meta['fingerprint'] : null,
+				'provider'     => isset( $provenance['provider'] ) ? $provenance['provider'] : null,
+				'model'        => isset( $provenance['model'] ) ? $provenance['model'] : null,
+				'manual'       => ! empty( $meta['manual'] ),
+				'outdated'     => false,
+				'fields'       => isset( $meta['fields'] ) ? $meta['fields'] : ( isset( $prev['fields'] ) ? $prev['fields'] : array() ),
+				'provenance'   => $provenance,
+			);
+			self::write_state( $post_id, $state );
+		} finally {
+			Lock::release( 'post_' . $post_id );
+		}
+
+		self::notify_changed( $post_id, array( $locale ), 'updated' );
+		return $new_version;
+	}
+
+	/**
 	 * Delete a single locale's translation and state.
 	 *
 	 * @param int    $post_id Post ID.

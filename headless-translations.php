@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP SI Headless translations
  * Description:       Translate posts with administrator-configured AI providers (Gemini, Anthropic, or any OpenAI-compatible API), with a structured content pipeline, a durable background queue, optional automation and ACF support, and a first-class REST API. Free, no Pro tier.
- * Version:           2.1.0
+ * Version:           2.2.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -16,7 +16,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Absolute plugin version. Bumped as feature stages land. */
-define( 'HLT_VERSION', '2.1.0' );
+define( 'HLT_VERSION', '2.2.0' );
 
 /** Main plugin file. */
 define( 'HLT_FILE', __FILE__ );
@@ -29,6 +29,17 @@ const HLT_META = '_hlt_translations';
 
 /** Post meta key for translation state/provenance and custom-field translations (new). */
 const HLT_META_STATE = '_hlt_meta';
+
+/**
+ * Extraction/pipeline version. Bump whenever the structured extraction in
+ * HLT\Content\Pipeline or HLT\Content\Protector changes in a way that alters
+ * segment identifiers or masked source text. Exported packages record it per
+ * item so an import can refuse to remap segments produced by a different version.
+ */
+const HLT_EXTRACTION_VERSION = 1;
+
+/** Package format version for the export/import translation package JSON. */
+const HLT_PACKAGE_FORMAT = 1;
 
 /** Default provider base URL (Google Gemini's OpenAI-compatible endpoint). */
 const HLT_DEFAULT_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';

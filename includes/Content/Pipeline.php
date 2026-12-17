@@ -214,6 +214,34 @@ class Pipeline {
 	}
 
 	/**
+	 * A best-effort, informational context label per segment id.
+	 *
+	 * Used by the export so a translator can see roughly where each segment
+	 * comes from (title, excerpt, a custom field, or body content). It never
+	 * affects extraction, validation or reconstruction.
+	 *
+	 * @return array<string,string>
+	 */
+	public function contexts() {
+		$map = array();
+		foreach ( array_keys( $this->segments ) as $id ) {
+			$map[ $id ] = 'content';
+		}
+		if ( null !== $this->title_id ) {
+			$map[ $this->title_id ] = 'title';
+		}
+		if ( null !== $this->excerpt_id ) {
+			$map[ $this->excerpt_id ] = 'excerpt';
+		}
+		foreach ( $this->fields as $key => $field ) {
+			if ( 'text' === $field['type'] && isset( $field['id'] ) && isset( $map[ $field['id'] ] ) ) {
+				$map[ $field['id'] ] = 'field:' . $key;
+			}
+		}
+		return $map;
+	}
+
+	/**
 	 * Register a plain-text custom field for translation.
 	 *
 	 * @param string $key   Field storage key.

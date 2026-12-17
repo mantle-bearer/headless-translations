@@ -41,3 +41,5 @@ Adapters classify failures: authentication and invalid-request errors are termin
 ## Privacy
 
 No data leaves the site until a connection is configured and a translation is started. At that point the selected content (title, excerpt, visible text and any selected custom fields) is sent to the configured provider over HTTPS. The plugin adds no telemetry and makes no other third-party requests. Logs are bounded and never contain credentials or full article text. See `readme.txt` for suggested privacy-policy wording.
+
+The free [Import &amp; Export workflow](import-export.md) needs no provider at all: building, downloading, validating and importing translation packages never contact an AI service. If you translate an exported package with an external AI tool, you share that content with the tool yourself, outside the plugin.

@@ -31,3 +31,9 @@
 .hlt-progress .hlt-bar { height: 10px; background: #e9e9ed; border-radius: 5px; overflow: hidden; max-width: 520px; }
 .hlt-progress .hlt-bar-fill { height: 100%; background: #2271b1; transition: width .3s ease; }
 .hlt-progress .hlt-muted { display: inline-block; margin-top: 4px; font-size: 12px; }
+.hlt-io-panel { margin-top: 16px; }
+.hlt-io-panel table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.hlt-io-panel th, .hlt-io-panel td { text-align: left; padding: 8px; border-bottom: 1px solid #e0e0e0; vertical-align: top; }
+.hlt-files { margin: 8px 0 12px; }
+.hlt-files li { margin: 2px 0; }
+.hlt-targets #hlt-io-locales { display: flex; flex-wrap: wrap; gap: 10px; }

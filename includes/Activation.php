@@ -7,6 +7,7 @@
 
 namespace HLT;
 
+use HLT\IO\OperationsTable;
 use HLT\Migrations\Migrator;
 use HLT\Queue\JobsTable;
 
@@ -33,6 +34,7 @@ class Activation {
 	 */
 	public static function activate() {
 		JobsTable::create();
+		OperationsTable::create();
 		( new Migrator() )->maybe_upgrade();
 	}
 

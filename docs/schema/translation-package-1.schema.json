@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "$id": "https://wordpress.org/plugins/headless-translations/schema/translation-package-1.json",
+  "title": "Headless Translations package (v1)",
+  "description": "A versioned, UTF-8 JSON translation package for one target language. Fill each segment's `translation`; leave every other value unchanged. `translation: null` means not yet translated, never a deletion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "package_id",
+    "origin",
+    "source_locale",
+    "target_locale",
+    "extraction_version",
+    "items"
+  ],
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Package format version."
+    },
+    "package_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identifier of the export this file belongs to. Do not change."
+    },
+    "origin": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque identifier of the originating installation. Do not change."
+    },
+    "exported_at": {
+      "type": "string",
+      "description": "ISO-8601 timestamp of when the package was exported."
+    },
+    "source_locale": {
+      "type": "string",
+      "description": "Source language code (e.g. en_US)."
+    },
+    "target_locale": {
+      "type": "string",
+      "description": "Target language code for this file (e.g. fr)."
+    },
+    "extraction_version": {
+      "type": "integer",
+      "description": "Version of the extraction pipeline that produced the segments. Do not change."
+    },
+    "part": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "1-based index of this file when a language was split into multiple files."
+    },
+    "parts": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Total number of files this language was split into."
+    },
+    "items": {
+      "type": "array",
+      "description": "Source objects to translate.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_id",
+          "object_type",
+          "object_id",
+          "source_fingerprint",
+          "base_version",
+          "segments"
+        ],
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Identifier unique within the package. Do not change."
+          },
+          "object_type": {
+            "type": "string",
+            "description": "Source object type (e.g. post, page, or a custom post type). Do not change."
+          },
+          "object_id": {
+            "type": "integer",
+            "description": "Source object id on the originating installation. Do not change."
+          },
+          "source_fingerprint": {
+            "type": "string",
+            "description": "Fingerprint of the source content at export time. Do not change."
+          },
+          "base_version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Stored translation version this export was based on. Do not change."
+          },
+          "fields": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Identifiers of the custom fields included. Do not change."
+          },
+          "part": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based part index when a single item was split across files."
+          },
+          "parts": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Total number of parts this item was split into."
+          },
+          "segments": {
+            "type": "object",
+            "description": "Text segments keyed by a stable segment id (e.g. s0, s1).",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "translation"],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "Source text to translate. Do not change. May contain protected placeholder tokens framed by U+E000 and U+E001 which must be copied verbatim."
+                },
+                "context": {
+                  "type": "string",
+                  "description": "Where this segment comes from (e.g. title, excerpt, content, or a field path). Informational; do not change."
+                },
+                "translation": {
+                  "type": ["string", "null"],
+                  "description": "Your translation of `source`. null means not yet translated (never a deletion)."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

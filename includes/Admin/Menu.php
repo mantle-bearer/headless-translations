@@ -72,6 +72,15 @@ class Menu {
 			array( new TranslationsScreen(), 'render' )
 		);
 
+		$this->hooks['import-export'] = add_submenu_page(
+			self::SLUG,
+			__( 'Import &amp; Export translations', 'headless-translations' ),
+			__( 'Import / Export', 'headless-translations' ),
+			'edit_posts',
+			self::SLUG . '-import-export',
+			array( new ImportExportScreen(), 'render' )
+		);
+
 		$this->hooks['jobs'] = add_submenu_page(
 			self::SLUG,
 			__( 'Translation jobs', 'headless-translations' ),

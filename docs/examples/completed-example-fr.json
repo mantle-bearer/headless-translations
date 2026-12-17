@@ -1,0 +1,36 @@
+{
+  "format_version": 1,
+  "package_id": "pkg_exampleexampleexam",
+  "origin": "hlt_exampleexampleexampl",
+  "exported_at": "2026-01-01T00:00:00+00:00",
+  "source_locale": "en_US",
+  "target_locale": "fr",
+  "extraction_version": 1,
+  "items": [
+    {
+      "item_id": "it_42",
+      "object_type": "post",
+      "object_id": 42,
+      "source_fingerprint": "9f86d081884c7d659a2feaa0c55ad015",
+      "base_version": 0,
+      "fields": [],
+      "segments": {
+        "s0": {
+          "source": "Welcome to our shop",
+          "context": "title",
+          "translation": "Bienvenue dans notre boutique"
+        },
+        "s1": {
+          "source": "We sell hand-made goods from local makers.",
+          "context": "excerpt",
+          "translation": "Nous vendons des produits faits main par des artisans locaux."
+        },
+        "s2": {
+          "source": "Browse the catalogue and find something you love.",
+          "context": "content",
+          "translation": "Parcourez le catalogue et trouvez un article que vous aimez."
+        }
+      }
+    }
+  ]
+}
