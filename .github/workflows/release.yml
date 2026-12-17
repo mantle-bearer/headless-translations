@@ -1,0 +1,73 @@
+name: Release
+
+# Builds the distributable plugin ZIP and publishes it as a GitHub Release asset.
+#
+# Trigger: push a tag like `v2.0.0`. The tag's version (without the leading `v`)
+# must match the `Version:` header in headless-translations.php, or the build
+# fails — this keeps the release, the tag and the plugin header in step.
+#
+# The published asset is always named `headless-translations.zip`, so the latest
+# build has a stable URL:
+#   https://github.com/<owner>/<repo>/releases/latest/download/headless-translations.zip
+#
+# You can also run it manually from the Actions tab (workflow_dispatch): that
+# builds the ZIP and uploads it as a workflow artifact without creating a Release.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Read the plugin version from the header
+        id: plugin
+        run: |
+          version="$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*\(.*\)/\1/p' headless-translations.php | head -n1 | tr -d '[:space:]')"
+          if [ -z "$version" ]; then
+            echo "Could not read Version from headless-translations.php" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Plugin header version: $version"
+
+      - name: Verify the tag matches the plugin version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          header="${{ steps.plugin.outputs.version }}"
+          if [ "$tag" != "$header" ]; then
+            echo "Tag ($tag) does not match plugin header version ($header)." >&2
+            echo "Bump the Version: header (and readme.txt Stable tag), commit, then tag." >&2
+            exit 1
+          fi
+          echo "Tag and header agree on $header."
+
+      - name: Build the distributable ZIP
+        run: bash bin/build-zip.sh
+
+      - name: Upload the build artifact (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: headless-translations
+          path: release/headless-translations.zip
+
+      - name: Publish the GitHub Release (tag pushes)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            release/headless-translations.zip \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

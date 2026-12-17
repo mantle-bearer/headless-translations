@@ -1,0 +1,84 @@
+=== WP SI Headless translations ===
+Contributors: (your wordpress.org username)
+Tags: translation, rest-api, headless, i18n, ai
+Requires at least: 6.0
+Tested up to: 6.7
+Requires PHP: 7.4
+Stable tag: 2.0.0
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Translate content with your own AI provider, store it on the post, and serve it through the REST API. Free, with no premium tier or quotas of its own.
+
+== Description ==
+
+Headless Translations adds AI-assisted and manual translations to any public, REST-enabled post type and exposes them through the WordPress REST API, so a headless frontend (or any client) can read them. It is general purpose: it discovers your post types and taxonomies dynamically and hard-codes nothing about your site.
+
+You bring the translation engine. The plugin ships adapters for Google Gemini's native API, Anthropic's Messages API, Groq, and any OpenAI-compatible chat API (OpenAI, Mistral, a local Ollama server, and others). Every feature in the plugin — REST, the background queue, all providers, automation and ACF support — is free. There are no license checks, premium gates, artificial quotas or time-limited features.
+
+External AI services are not part of the plugin and may impose their own costs, rate limits and data-use terms. The plugin never promises free or unlimited AI generation; review each provider's pricing and terms before use.
+
+**What it does**
+
+* Store translations manually, or generate them with a configured AI provider.
+* Translate several languages in one action, and selected content in bounded batches.
+* Optionally translate automatically when content is published.
+* Optionally translate selected ACF text, textarea and WYSIWYG fields (including nested group/repeater/flexible-content fields).
+* Read translations publicly over REST (following the post's own read permissions) and manage them with authenticated REST routes.
+
+**What it deliberately does not do**
+
+It does not add frontend language routing, rewrite rules, redirects or a browser translation widget. Your original content and URLs are untouched; how you present translations is up to your frontend.
+
+**How content is translated**
+
+The plugin does not send a whole HTML document to a model and hope it preserves the structure. It extracts the translatable text segments, protects markup, URLs, shortcodes and entities, sends only the text, validates the response, and reinserts the translations into the original structure. Links, images, `src`/`srcset`, block structure, shortcodes and code are preserved; malformed or truncated responses are rejected rather than saved over a good translation.
+
+== Installation ==
+
+1. Upload the plugin to `wp-content/plugins/` and activate it (or install the ZIP via Plugins → Add New → Upload).
+2. Go to **Translations → Settings** and add your target languages.
+3. Go to **Translations → AI connections** and add a provider connection (type, model, and API key). Use the **Test** button to verify it.
+4. Use **Translations → Translate** to run a batch, or open a post and use the **Translations** meta box.
+
+== Frequently Asked Questions ==
+
+= Is it really free? =
+Yes. The plugin has no paid features, license checks or quotas. The AI provider you connect to may charge you; that is between you and the provider.
+
+= Which data is sent to the AI provider, and when? =
+Only when you (or an enabled automation) start a translation. At that point the post's title, excerpt, visible text, and any selected custom fields are sent to the connection you chose. Reading a stored translation over REST never contacts a provider. See the privacy section below.
+
+= Does it work without ACF? =
+Yes. ACF support is entirely optional and the plugin never fatals if ACF is absent.
+
+= Does WP-Cron reliably run the queue? =
+WP-Cron only fires on site traffic. On low-traffic or headless sites, drive the queue with a real system cron hitting `wp-cron.php`, or run `wp hlt run-queue` from WP-CLI.
+
+== Privacy ==
+
+This plugin does not send any data anywhere until you configure a connection and start a translation. When you do, the selected content is sent to the external AI provider you configured, over HTTPS, using the credentials you supplied. The plugin makes no other third-party requests and includes no telemetry.
+
+Suggested privacy-policy text: "When an administrator translates content, the text of that content is sent to the third-party AI provider configured in the Headless Translations plugin for the purpose of machine translation. See that provider's privacy policy for how they handle it."
+
+== Changelog ==
+
+= 2.0.0 =
+* New multi-file architecture under the `HLT\` namespace (behaviour of existing installs preserved).
+* Named AI connections with adapters for Gemini (native), Anthropic (Messages), Groq and OpenAI-compatible APIs; credentials stored separately and never exposed, with constant/environment overrides and SSRF protection.
+* Structured extraction/reconstruction pipeline that preserves markup, URLs, media, block structure, shortcodes and code, and validates provider output.
+* Durable background job queue (custom table) with atomic leasing, de-duplication, retries with backoff, pause/resume/cancel/retry, WP-Cron and a `wp hlt run-queue` WP-CLI command.
+* Versioned REST API (`hlt/v2`) for translations, batches, jobs, connections and settings, alongside the unchanged public `translations` field.
+* Optional automatic translation on publish, and optional ACF field translation with a deliberate public allowlist.
+* Admin screens for translating, jobs, connections and settings.
+* Clear failure categories — out of quota/credit, invalid key, rate limited, server, network, bad output and more — shown on the Jobs screen and the connection test, so AI/API problems (especially running out of credit) are obvious; quota and auth failures fail fast instead of exhausting retries.
+* One-click updates from GitHub Releases (no WordPress.org listing required); data is preserved in place.
+* Versioned, idempotent migration from 1.x data.
+
+= 1.1.0 =
+* Single-file OpenAI-compatible translation with a `translations` REST field.
+
+== Upgrade Notice ==
+
+= 2.0.0 =
+Existing translations and settings are preserved and migrated automatically. Your old provider settings become a "Default (migrated)" connection; review it under Translations → AI connections.

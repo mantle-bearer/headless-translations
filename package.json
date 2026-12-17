@@ -1,0 +1,13 @@
+{
+  "name": "headless-translations",
+  "version": "2.0.0",
+  "description": "Admin assets for the Headless Translations WordPress plugin.",
+  "private": true,
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "lint:js": "eslint assets/admin"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  }
+}

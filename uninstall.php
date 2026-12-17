@@ -1,7 +1,57 @@
 <?php
+/**
+ * Uninstall handler.
+ *
+ * Nothing is deleted unless the administrator explicitly opted in beforehand
+ * (the hlt_delete_data_on_uninstall setting). This protects stored translations
+ * and configuration from accidental loss on an uninstall/reinstall.
+ *
+ * @package HeadlessTranslations
+ */
+
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-// Settings (including the API key) are removed. Saved translations stay in post meta so reinstalling loses nothing.
-foreach ( array( 'hlt_locales', 'hlt_api_url', 'hlt_api_key', 'hlt_model' ) as $option ) {
+if ( ! get_option( 'hlt_delete_data_on_uninstall' ) ) {
+	// Default: keep everything (translations, state, settings).
+	return;
+}
+
+global $wpdb;
+
+// Plugin options, including provider configuration and secrets.
+$options = array(
+	'hlt_locales',
+	'hlt_api_url',
+	'hlt_api_key',
+	'hlt_model',
+	'hlt_source_locale',
+	'hlt_connections',
+	'hlt_connection_secrets',
+	'hlt_default_connection',
+	'hlt_db_version',
+	'hlt_jobs_schema',
+	'hlt_queue_paused',
+	'hlt_translate_alt',
+	'hlt_show_manual_fields',
+	'hlt_auto_enabled',
+	'hlt_auto_post_types',
+	'hlt_auto_locales',
+	'hlt_auto_connection',
+	'hlt_auto_retranslate',
+	'hlt_auto_protect_manual',
+	'hlt_auto_terms',
+	'hlt_acf_fields',
+	'hlt_acf_public',
+	'hlt_delete_data_on_uninstall',
+);
+foreach ( $options as $option ) {
 	delete_option( $option );
 }
+
+// Stored translations and their state.
+delete_post_meta_by_key( '_hlt_translations' );
+delete_post_meta_by_key( '_hlt_meta' );
+
+// The job queue table.
+$table = $wpdb->prefix . 'hlt_jobs';
+$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared

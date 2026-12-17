@@ -1,0 +1,200 @@
+<?php
+/**
+ * Inspecting and controlling translation jobs (REST v2).
+ *
+ * @package HeadlessTranslations
+ */
+
+namespace HLT\Rest;
+
+use HLT\Queue\JobStore;
+use HLT\Support\Locales;
+use WP_Error;
+use WP_REST_Response;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Lists jobs and allows retry/cancel. Job rows carry no article text, and a
+ * single job's detail requires edit access to its underlying post.
+ */
+class JobsController {
+
+	const NS = 'hlt/v2';
+
+	/**
+	 * Job store.
+	 *
+	 * @var JobStore
+	 */
+	private $store;
+
+	/**
+	 * Constructor.
+	 *
+	 * @param JobStore|null $store Job store.
+	 */
+	public function __construct( $store = null ) {
+		$this->store = $store ? $store : new JobStore();
+	}
+
+	/**
+	 * Register routes.
+	 *
+	 * @return void
+	 */
+	public function register() {
+		register_rest_route(
+			self::NS,
+			'/jobs',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => array( $this, 'can_list' ),
+				'callback'            => array( $this, 'index' ),
+				'args'                => array(
+					'status'   => array( 'type' => 'string' ),
+					'post_id'  => array( 'type' => 'integer' ),
+					'batch'    => array( 'type' => 'string' ),
+					'page'     => array( 'type' => 'integer' ),
+					'per_page' => array( 'type' => 'integer' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/jobs/(?P<id>\d+)',
+			array(
+				'methods'             => 'GET',
+				'permission_callback' => array( $this, 'can_access_job' ),
+				'callback'            => array( $this, 'show' ),
+			)
+		);
+
+		foreach ( array( 'retry', 'cancel' ) as $action ) {
+			register_rest_route(
+				self::NS,
+				'/jobs/(?P<id>\d+)/' . $action,
+				array(
+					'methods'             => 'POST',
+					'permission_callback' => array( $this, 'can_access_job' ),
+					'callback'            => array( $this, $action ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Permission for listings: must be able to edit posts.
+	 *
+	 * @return bool
+	 */
+	public function can_list() {
+		return Permissions::can_edit_posts();
+	}
+
+	/**
+	 * Permission for a single job: must be able to edit its post.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return bool|WP_Error
+	 */
+	public function can_access_job( $req ) {
+		$job = $this->store->get( (int) $req['id'] );
+		if ( ! $job ) {
+			return new WP_Error( 'hlt_not_found', __( 'Job not found.', 'headless-translations' ), array( 'status' => 404 ) );
+		}
+		return Permissions::can_edit_post( (int) $job->post_id )
+			? true
+			: new WP_Error( 'hlt_forbidden', __( 'You cannot access this job.', 'headless-translations' ), array( 'status' => rest_authorization_required_code() ) );
+	}
+
+	/**
+	 * List jobs the user may see (filtered to editable posts).
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public function index( $req ) {
+		$jobs = $this->store->query(
+			array(
+				'status'   => isset( $req['status'] ) ? (string) $req['status'] : '',
+				'post_id'  => isset( $req['post_id'] ) ? (int) $req['post_id'] : 0,
+				'batch'    => isset( $req['batch'] ) ? (string) $req['batch'] : '',
+				'page'     => isset( $req['page'] ) ? (int) $req['page'] : 1,
+				'per_page' => isset( $req['per_page'] ) ? (int) $req['per_page'] : 20,
+			)
+		);
+
+		$out = array();
+		foreach ( $jobs as $job ) {
+			if ( ! Permissions::can_edit_post( (int) $job->post_id ) ) {
+				continue; // Never leak jobs for posts the user cannot edit.
+			}
+			$out[] = $this->present( $job );
+		}
+
+		return new WP_REST_Response( array( 'jobs' => $out ), 200 );
+	}
+
+	/**
+	 * Show one job.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public function show( $req ) {
+		return new WP_REST_Response( $this->present( $this->store->get( (int) $req['id'] ) ), 200 );
+	}
+
+	/**
+	 * Retry a failed job.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function retry( $req ) {
+		if ( ! $this->store->retry( (int) $req['id'] ) ) {
+			return new WP_Error( 'hlt_cannot_retry', __( 'This job cannot be retried.', 'headless-translations' ), array( 'status' => 409 ) );
+		}
+		\HLT\Queue\Scheduler::schedule_soon();
+		return new WP_REST_Response( $this->present( $this->store->get( (int) $req['id'] ) ), 200 );
+	}
+
+	/**
+	 * Cancel an active job.
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function cancel( $req ) {
+		if ( ! $this->store->cancel( (int) $req['id'] ) ) {
+			return new WP_Error( 'hlt_cannot_cancel', __( 'This job is not active.', 'headless-translations' ), array( 'status' => 409 ) );
+		}
+		return new WP_REST_Response( $this->present( $this->store->get( (int) $req['id'] ) ), 200 );
+	}
+
+	/**
+	 * Present a job row for output (no article text, no credentials).
+	 *
+	 * @param object $job Job row.
+	 * @return array
+	 */
+	private function present( $job ) {
+		return array(
+			'id'          => (int) $job->id,
+			'post_id'     => (int) $job->post_id,
+			'locale'      => (string) $job->locale,
+			'label'       => Locales::label( (string) $job->locale ),
+			'status'      => (string) $job->status,
+			'attempts'    => (int) $job->attempts,
+			'batch'       => (string) $job->batch,
+			'connection'  => (string) $job->connection,
+			'retry_after' => $job->retry_after,
+			'error'       => $job->error,
+			'reason'      => isset( $job->reason ) ? (string) $job->reason : '',
+			'created'     => (string) $job->created,
+			'updated'     => (string) $job->updated,
+		);
+	}
+}
