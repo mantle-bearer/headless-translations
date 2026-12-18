@@ -77,6 +77,20 @@ class GitHubUpdater {
 		add_filter( 'pre_set_site_transient_update_plugins', array( $this, 'inject' ) );
 		add_filter( 'plugins_api', array( $this, 'details' ), 10, 3 );
 		add_action( 'upgrader_process_complete', array( $this, 'flush' ), 10, 2 );
+		// Clear the cached lookup whenever the Updates screen loads (including the
+		// "Check again" button), so a manual check always re-reads GitHub. This
+		// matters on low-traffic/headless sites where WP-Cron rarely refreshes
+		// the update list on its own.
+		add_action( 'load-update-core.php', array( $this, 'force_refresh' ) );
+	}
+
+	/**
+	 * Clear the cached release lookup so the next check re-reads GitHub.
+	 *
+	 * @return void
+	 */
+	public function force_refresh() {
+		delete_transient( self::TRANSIENT );
 	}
 
 	/**
@@ -139,7 +153,7 @@ class GitHubUpdater {
 			'notes'   => isset( $body['body'] ) ? (string) $body['body'] : '',
 			'date'    => isset( $body['published_at'] ) ? (string) $body['published_at'] : '',
 		);
-		set_transient( self::TRANSIENT, $data, 6 * HOUR_IN_SECONDS );
+		set_transient( self::TRANSIENT, $data, HOUR_IN_SECONDS );
 		return $data;
 	}
 
