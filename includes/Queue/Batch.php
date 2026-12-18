@@ -67,9 +67,10 @@ class Batch {
 			}
 			$fingerprint = Fingerprint::of( $post, $field_values );
 			$revision    = (int) strtotime( (string) $post->post_modified_gmt );
+			$states      = TranslationStore::get_state( $post_id );
 
 			foreach ( $locales as $locale ) {
-				$state  = TranslationStore::locale_state( $post_id, $locale );
+				$state  = isset( $states[ $locale ] ) ? $states[ $locale ] : null;
 				$exists = null !== $state;
 
 				if ( ! $replace && $exists ) {

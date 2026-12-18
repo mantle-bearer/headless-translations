@@ -4,7 +4,7 @@
 
 	var api = window.wp && window.wp.apiFetch;
 
-	var state = { status: '', page: 1, perPage: 20, paused: false, total: 0, counts: {}, timer: null };
+	var state = { status: '', batch: new URLSearchParams( window.location.search ).get( 'batch' ) || '', page: 1, perPage: 20, paused: false, total: 0, counts: {}, timer: null, perRun: 10 };
 
 	var STATUS = {
 		pending: { label: 'Pending', cls: 'pending' },
@@ -43,7 +43,7 @@
 	}
 
 	function init() {
-		el( 'hlt-run' ).addEventListener( 'click', function () { kick( 'hlt-run', '/hlt/v2/jobs/run', { max: 50 }, 'Process now' ); } );
+		el( 'hlt-run' ).addEventListener( 'click', function () { kick( 'hlt-run', '/hlt/v2/jobs/run', { max: state.perRun }, 'Process now' ); } );
 		el( 'hlt-retry-all' ).addEventListener( 'click', function () { kick( 'hlt-retry-all', '/hlt/v2/jobs/retry-all', {}, 'Retry all failed' ); } );
 		el( 'hlt-clear' ).addEventListener( 'click', function () {
 			if ( window.confirm( 'Remove finished jobs (done and cancelled) from the list?' ) ) {
@@ -72,6 +72,7 @@
 	function loadSettings() {
 		api( { path: '/hlt/v2/settings' } ).then( function ( s ) {
 			state.paused = !! s.queue_paused;
+			state.perRun = Math.min( 50, s.batch_per_run || 10 );
 			renderPause();
 		} ).catch( function () {} );
 	}
@@ -102,6 +103,7 @@
 	function refresh() {
 		var q = '/hlt/v2/jobs?per_page=' + state.perPage + '&page=' + state.page;
 		if ( state.status ) { q += '&status=' + encodeURIComponent( state.status ); }
+		if ( state.batch ) { q += '&batch=' + encodeURIComponent( state.batch ); }
 		api( { path: q } ).then( function ( r ) {
 			state.total = r.total || 0;
 			state.counts = r.counts || {};
@@ -145,9 +147,10 @@
 		var done = counts.done || 0;
 		var total = ( counts.pending || 0 ) + ( counts.claimed || 0 ) + done + ( counts.failed || 0 );
 		var box = el( 'hlt-progress' );
-		if ( ! total ) { box.innerHTML = ''; return; }
+		if ( ! total ) { box.innerHTML = state.batch ? '<a href="admin.php?page=hlt-translations-jobs">Show all jobs</a>' : ''; return; }
 		var pct = Math.round( ( done / total ) * 100 );
-		box.innerHTML = '<div class="hlt-bar"><div class="hlt-bar-fill" style="width:' + pct + '%"></div></div>'
+		box.innerHTML = ( state.batch ? '<strong>Selected batch</strong> · <a href="admin.php?page=hlt-translations-jobs">Show all jobs</a> ' : '' )
+			+ '<div class="hlt-bar"><div class="hlt-bar-fill" style="width:' + pct + '%"></div></div>'
 			+ '<span class="hlt-muted">' + done + ' of ' + total + ' complete'
 			+ ( counts.failed ? ' · ' + counts.failed + ' failed' : '' )
 			+ ( ( counts.pending || counts.claimed ) ? ' · ' + ( ( counts.pending || 0 ) + ( counts.claimed || 0 ) ) + ' remaining' : '' )

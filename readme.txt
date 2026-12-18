@@ -4,7 +4,7 @@ Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.3.3
+Stable tag: 2.3.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,12 @@ The free Import/Export workflow sends nothing anywhere on its own: building, dow
 Suggested privacy-policy text: "When an administrator translates content, the text of that content is sent to the third-party AI provider configured in the Headless Translations plugin for the purpose of machine translation. See that provider's privacy policy for how they handle it. If an administrator instead exports content for translation with an external tool, that content is shared with whichever tool the administrator chooses."
 
 == Changelog ==
+
+= 2.3.4 =
+* Select up to 200 posts per translation batch from the Queue settings; the default remains 10.
+* Follow each batch's progress on the Jobs screen, with per-batch status counts.
+* Bound web queue runs by elapsed time and add a WP-CLI drain mode for faster processing on managed servers.
+* Reuse translation state across languages when creating a batch.
 
 = 2.3.3 =
 * Added Azure Translator Text support for both free F0 and paid S1 resources, with regional authentication and model-free connections.

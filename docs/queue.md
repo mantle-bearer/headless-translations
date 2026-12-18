@@ -21,16 +21,18 @@ The worker is triggered by a WP-Cron event. **WP-Cron only fires on site traffic
 - **WP-CLI**:
   ```
   wp hlt run-queue --max=100
+  wp hlt run-queue --drain --seconds=300
   wp hlt status
   ```
 
 ## Throughput & manual runs
 
-Each cron tick (or **Process now**) handles **Jobs per run** jobs — set it under
-Translations → Settings → Queue (1–200, default 10), or override with the
-`hlt_batch_per_run` filter. The **Process now** button on the Jobs screen runs a
-bounded batch immediately, so you can drain the queue without waiting for WP-Cron
-or using WP-CLI.
+Each cron tick handles up to **Jobs per run** jobs — set it under Translations →
+Settings → Queue (1–200, default 10), or override with the `hlt_batch_per_run`
+filter. **Process now** uses that setting, capped at 50 jobs per click. Web runs
+also stop claiming new jobs after 20 seconds; an individual in-flight provider
+call may finish later. The Jobs screen can advance the queue immediately without
+waiting for WP-Cron or using WP-CLI.
 
 ## Provider fallback
 
@@ -45,12 +47,14 @@ over.
 ## The Jobs dashboard
 
 The **Jobs** admin screen is a queue dashboard. Across the top, clickable status
-cards (**All / Pending / Running / Done / Failed / Cancelled**) show global counts
+cards (**All / Pending / Running / Done / Failed / Cancelled**) show queue counts
 and filter the list; stalled (expired-lease) jobs are flagged. Each row shows the
 post (linked to the editor), language, a coloured status pill, attempts, the
 provider used (with a "→ connection" marker when a job has failed over), the
 relative time it last changed, and a plain-language error with the full provider
 message on hover. The list is paginated and can **auto-refresh**.
+The link shown after starting a batch opens this dashboard filtered to that batch,
+with its own progress and a link back to all jobs.
 
 Actions:
 
@@ -99,7 +103,7 @@ Exactly-once billing cannot be promised: if a worker crashes after a provider ca
 
 ## Filters
 
-- `hlt_batch_limit` — items per batch (default 10).
+- `hlt_batch_limit` — posts per translation batch (default 10, configurable up to 200 under **Translations → Settings → Queue**).
 - `hlt_max_attempts` — retry ceiling (default 5).
 - `hlt_lease_ttl` — lease seconds (default 300).
 - `hlt_batch_per_run` — jobs per cron tick (default 10).

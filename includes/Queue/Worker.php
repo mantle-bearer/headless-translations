@@ -64,9 +64,10 @@ class Worker {
 	 * Run up to $max jobs, respecting pause and a single-flight lock.
 	 *
 	 * @param int $max Maximum jobs to process this run.
+	 * @param int $seconds Maximum elapsed seconds before claiming another job (0 = unbounded).
 	 * @return int Number of jobs processed.
 	 */
-	public function run_batch( $max = 10 ) {
+	public function run_batch( $max = 10, $seconds = 0 ) {
 		if ( $this->is_paused() ) {
 			return 0;
 		}
@@ -74,7 +75,11 @@ class Worker {
 		$this->store->reclaim_stalled( $this->max_attempts() );
 
 		$processed = 0;
+		$deadline  = $seconds > 0 ? microtime( true ) + $seconds : 0;
 		for ( $i = 0; $i < (int) $max; $i++ ) {
+			if ( $deadline && microtime( true ) >= $deadline ) {
+				break;
+			}
 			$job = $this->store->claim( (int) apply_filters( 'hlt_lease_ttl', 300 ) );
 			if ( ! $job ) {
 				break;

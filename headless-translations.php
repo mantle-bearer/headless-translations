@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP SI Headless Translations
  * Description:       Translate posts with administrator-configured providers (Azure Translator, Gemini, Anthropic, or any OpenAI-compatible API), with a structured content pipeline, a durable background queue, optional automation and ACF support, and a first-class REST API. Free, no Pro tier.
- * Version:           2.3.3
+ * Version:           2.3.4
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * License:           GPL-2.0-or-later
@@ -16,7 +16,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /** Absolute plugin version. Bumped as feature stages land. */
-define( 'HLT_VERSION', '2.3.3' );
+define( 'HLT_VERSION', '2.3.4' );
 
 /** Main plugin file. */
 define( 'HLT_FILE', __FILE__ );

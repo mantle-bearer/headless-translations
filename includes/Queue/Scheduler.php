@@ -78,7 +78,7 @@ class Scheduler {
 	 * @return void
 	 */
 	public function run() {
-		( new Worker() )->run_batch( self::per_run() );
+		( new Worker() )->run_batch( self::per_run(), 20 );
 		if ( class_exists( '\HLT\IO\Worker' ) ) {
 			( new \HLT\IO\Worker() )->run( (int) apply_filters( 'hlt_io_ticks_per_run', 20 ) );
 			\HLT\IO\Retention::maybe_cleanup();

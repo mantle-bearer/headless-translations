@@ -6,7 +6,7 @@ All screens live under the **Translations** menu.
 
 - **Languages** — target locales (comma-separated), source locale (blank = site language), and whether to translate image `alt` text.
 - **Automatic translation** — off by default. Enable it, choose eligible post types, target languages (blank = all configured), a connection, whether to retranslate when published source text changes, and whether to protect manually edited translations.
-- **Queue** — pause/resume.
+- **Queue** — pause/resume, set the maximum posts per translation batch (1–200; default 10), and set how many queued jobs each cron tick or **Process now** run handles.
 - **Custom fields (ACF)** — a JSON map of post type → ACF field keys to translate, and a separate map of fields exposed publicly over REST. Selecting a field for translation does not expose it; public exposure needs the second list.
 - **Maintenance** — opt in to deleting all plugin data on uninstall (off by default, so uninstalling never loses translations).
 
@@ -24,7 +24,7 @@ Add a connection (type, model, key, optional base URL). The key is write-only �
 ## Translate (batch)
 
 1. Pick a content type, optionally filter by taxonomy/term, status and search, then **Load content**.
-2. Select up to the batch limit (default 10) items.
+2. Select up to the configured batch limit (default 10; change it under **Translations → Settings → Queue**). Selections remain checked while you page through the loaded results.
 3. Choose target languages and a connection. By default only missing languages are translated; tick **Replace existing** to redo them, and keep **Protect manually edited** on to avoid overwriting hand-edited translations.
 4. **Start translation** queues background jobs and returns a count. Watch progress on the **Jobs** screen.
 

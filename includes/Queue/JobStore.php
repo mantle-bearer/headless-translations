@@ -508,6 +508,26 @@ class JobStore {
 	}
 
 	/**
+	 * Count the jobs belonging to one translation batch by status.
+	 *
+	 * @param string $batch Batch reference.
+	 * @return array<string,int>
+	 */
+	public function batch_counts( $batch ) {
+		global $wpdb;
+		$table = $this->table();
+		$rows  = $wpdb->get_results( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->prepare( "SELECT status, COUNT(*) AS n FROM `{$table}` WHERE batch = %s GROUP BY status", (string) $batch ),
+			ARRAY_A
+		);
+		$out   = array();
+		foreach ( (array) $rows as $row ) {
+			$out[ $row['status'] ] = (int) $row['n'];
+		}
+		return $out;
+	}
+
+	/**
 	 * Count stalled (expired-lease) claimed jobs, for health display.
 	 *
 	 * @return int

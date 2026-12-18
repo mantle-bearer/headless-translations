@@ -34,17 +34,26 @@ class CliCommand {
 	 * [--max=<n>]
 	 * : Maximum number of jobs to process in this run. Default 50.
 	 *
+	 * [--drain]
+	 * : Keep processing runnable jobs for up to five minutes (or --seconds).
+	 *
+	 * [--seconds=<n>]
+	 * : Time budget in seconds with --drain (1–3600; default 300).
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp hlt run-queue --max=100
+	 *     wp hlt run-queue --drain --seconds=300
 	 *
 	 * @param array $args       Positional args.
 	 * @param array $assoc_args Associative args.
 	 * @return void
 	 */
 	public function run_queue( $args, $assoc_args ) {
-		$max       = isset( $assoc_args['max'] ) ? max( 1, (int) $assoc_args['max'] ) : 50;
-		$processed = ( new Worker() )->run_batch( $max );
+		$drain     = isset( $assoc_args['drain'] );
+		$max       = isset( $assoc_args['max'] ) ? max( 1, (int) $assoc_args['max'] ) : ( $drain ? PHP_INT_MAX : 50 );
+		$seconds   = $drain ? max( 1, min( 3600, isset( $assoc_args['seconds'] ) ? (int) $assoc_args['seconds'] : 300 ) ) : 0;
+		$processed = ( new Worker() )->run_batch( $max, $seconds );
 		\WP_CLI::success( sprintf( 'Processed %d job(s).', $processed ) );
 	}
 

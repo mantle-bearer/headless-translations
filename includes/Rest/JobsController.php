@@ -187,7 +187,7 @@ class JobsController {
 		return new WP_REST_Response(
 			array(
 				'jobs'     => $out,
-				'counts'   => $this->store->status_counts(),
+				'counts'   => $filters['batch'] ? $this->store->batch_counts( $filters['batch'] ) : $this->store->status_counts(),
 				'total'    => $this->store->count( $filters ),
 				'page'     => $page,
 				'per_page' => $per_page,
@@ -246,7 +246,7 @@ class JobsController {
 	public function run( $req ) {
 		$max       = isset( $req['max'] ) ? (int) $req['max'] : Scheduler::per_run();
 		$max       = max( 1, min( 50, $max ) );
-		$processed = ( new Worker() )->run_batch( $max );
+		$processed = ( new Worker() )->run_batch( $max, 20 );
 		return new WP_REST_Response(
 			array(
 				'processed' => (int) $processed,

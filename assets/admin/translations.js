@@ -6,6 +6,7 @@
 	var cfg = window.HLT || {};
 	var items = [];
 	var page = 1;
+	var selected = {};
 
 	function el( id ) { return document.getElementById( id ); }
 	function esc( s ) { var d = document.createElement( 'div' ); d.textContent = s == null ? '' : String( s ); return d.innerHTML; }
@@ -14,7 +15,7 @@
 		return Array.prototype.slice.call( document.querySelectorAll( '#hlt-locales input:checked' ) ).map( function ( c ) { return c.value; } );
 	}
 	function selectedPosts() {
-		return Array.prototype.slice.call( document.querySelectorAll( '#hlt-list input.hlt-pick:checked' ) ).map( function ( c ) { return parseInt( c.value, 10 ); } );
+		return Object.keys( selected ).map( function ( id ) { return parseInt( id, 10 ); } );
 	}
 
 	function init() {
@@ -41,7 +42,7 @@
 
 		typeSel.addEventListener( 'change', onType );
 		el( 'hlt-tax' ).addEventListener( 'change', loadTerms );
-		el( 'hlt-load' ).addEventListener( 'click', function () { page = 1; load(); } );
+		el( 'hlt-load' ).addEventListener( 'click', function () { page = 1; selected = {}; load(); } );
 		el( 'hlt-start' ).addEventListener( 'click', start );
 		document.addEventListener( 'change', updateCounts );
 		onType();
@@ -79,7 +80,7 @@
 	function load() {
 		var t = currentType();
 		if ( ! t ) { return; }
-		var path = '/wp/v2/' + t.rest_base + '?per_page=20&page=' + page + '&_fields=id,title,translations&status=' + encodeURIComponent( el( 'hlt-status' ).value );
+		var path = '/wp/v2/' + t.rest_base + '?per_page=100&page=' + page + '&_fields=id,title,translations&status=' + encodeURIComponent( el( 'hlt-status' ).value );
 		var search = el( 'hlt-search' ).value;
 		if ( search ) { path += '&search=' + encodeURIComponent( search ); }
 		var taxBase = el( 'hlt-tax' ).value, termId = el( 'hlt-term' ).value;
@@ -102,7 +103,7 @@
 				var has = Object.prototype.hasOwnProperty.call( t, l.code );
 				return '<span class="hlt-badge ' + ( has ? 'ok' : 'missing' ) + '">' + esc( l.code ) + '</span>';
 			} ).join( '' );
-			html += '<tr><td><input type="checkbox" class="hlt-pick" value="' + p.id + '"></td>'
+			html += '<tr><td><input type="checkbox" class="hlt-pick" value="' + p.id + '"' + ( selected[ p.id ] ? ' checked' : '' ) + '></td>'
 				+ '<td>' + esc( p.title && p.title.rendered ? p.title.rendered : '(no title)' ) + '</td>'
 				+ '<td>' + badges + '</td></tr>';
 		} );
@@ -125,6 +126,10 @@
 	}
 
 	function updateCounts() {
+		Array.prototype.forEach.call( document.querySelectorAll( '#hlt-list input.hlt-pick' ), function ( checkbox ) {
+			if ( checkbox.checked ) { selected[ checkbox.value ] = true; }
+			else { delete selected[ checkbox.value ]; }
+		} );
 		var posts = selectedPosts(), locales = selectedLocales();
 		var limit = cfg.batchLimit || 10;
 		var note = el( 'hlt-counts' );
@@ -149,7 +154,7 @@
 				protect_manual: el( 'hlt-protect' ).checked
 			}
 		} ).then( function ( r ) {
-			el( 'hlt-result' ).innerHTML = '<span class="hlt-ok">' + esc( 'Started: ' + r.created + ' job(s) queued, ' + r.skipped + ' skipped, ' + r.duplicate + ' already queued.' ) + '</span>';
+			el( 'hlt-result' ).innerHTML = '<span class="hlt-ok">' + esc( 'Started: ' + r.created + ' job(s) queued, ' + r.skipped + ' skipped, ' + r.duplicate + ' already queued.' ) + '</span> <a href="' + esc( 'admin.php?page=hlt-translations-jobs&batch=' + encodeURIComponent( r.batch ) ) + '">View batch progress</a>';
 		} ).catch( function ( e ) {
 			el( 'hlt-result' ).innerHTML = '<span class="hlt-error">' + esc( ( e && e.message ) || 'Error' ) + '</span>';
 		} ).finally( function () { updateCounts(); } );

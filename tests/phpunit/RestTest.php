@@ -197,6 +197,21 @@ class RestTest extends \WP_UnitTestCase {
 		);
 		$this->assertSame( 202, $ok->get_status() );
 		$this->assertSame( 10, $ok->get_data()['created'] );
+
+		update_option( 'hlt_batch_limit', 20 );
+		$raised = $this->dispatch(
+			'POST',
+			'/hlt/v2/batches',
+			array(
+				'posts'      => $posts,
+				'locales'    => array( 'de' ),
+				'connection' => 'mock',
+			)
+		);
+		$this->assertSame( 202, $raised->get_status() );
+		$this->assertSame( 11, $raised->get_data()['created'] );
+		$progress = $this->dispatch( 'GET', '/hlt/v2/jobs', array( 'batch' => $raised->get_data()['batch'] ) );
+		$this->assertSame( 11, $progress->get_data()['counts']['pending'] );
 	}
 
 	/**

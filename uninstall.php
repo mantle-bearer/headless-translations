@@ -43,6 +43,7 @@ $options = array(
 	'hlt_auto_connection',
 	'hlt_auto_retranslate',
 	'hlt_auto_protect_manual',
+	'hlt_batch_limit',
 	'hlt_auto_terms',
 	'hlt_acf_fields',
 	'hlt_acf_public',

@@ -108,6 +108,10 @@ class SettingsController {
 			$per = max( 1, min( 200, $per ) );
 			update_option( 'hlt_batch_per_run', $per );
 		}
+		if ( null !== $req->get_param( 'batch_limit' ) ) {
+			$limit = max( 1, min( 200, (int) $req->get_param( 'batch_limit' ) ) );
+			update_option( 'hlt_batch_limit', $limit );
+		}
 		if ( null !== $req->get_param( 'fallbacks' ) ) {
 			$ids = array_values( array_filter( array_map( 'sanitize_key', (array) $req->get_param( 'fallbacks' ) ) ) );
 			update_option( 'hlt_fallbacks', array_values( array_unique( $ids ) ) );

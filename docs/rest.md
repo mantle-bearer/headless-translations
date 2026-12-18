@@ -88,7 +88,7 @@ curl -u user:app-password -X POST ".../wp-json/hlt/v2/batches" \
 { "batch": "b_ab12…", "created": 3, "skipped": 1, "duplicate": 0, "jobs": [7,8,9] }
 ```
 
-The item limit (default 10) is a documented workload safeguard — adjust it with the `hlt_batch_limit` filter. It does not limit how many translations may be stored.
+The item limit (default 10, maximum 200) is a workload safeguard — adjust it under **Translations → Settings → Queue** or with the `hlt_batch_limit` filter. It does not limit how many translations may be stored.
 
 ## Caching
 

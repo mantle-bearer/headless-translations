@@ -26,13 +26,15 @@ class BatchesController {
 	 * The default per-batch item cap.
 	 *
 	 * This is a documented workload safeguard, not a commercial quota, and is
-	 * adjustable via the hlt_batch_limit filter. It does not limit how many
+	 * adjustable in Translation settings or via the hlt_batch_limit filter. It does not limit how many
 	 * translations may be stored overall.
 	 *
 	 * @return int
 	 */
 	public static function item_limit() {
-		return (int) apply_filters( 'hlt_batch_limit', 10 );
+		$limit = (int) get_option( 'hlt_batch_limit', 10 );
+		$limit = max( 1, min( 200, $limit ) );
+		return (int) apply_filters( 'hlt_batch_limit', $limit );
 	}
 
 	/**

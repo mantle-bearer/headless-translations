@@ -46,9 +46,11 @@
 			+ '<p><label><input type="checkbox" id="s-protect"' + ( a.protect_manual !== false ? ' checked' : '' ) + '> Protect manually edited translations</label></p>'
 
 			+ '<h2>Queue</h2>'
+			+ '<p><label>Maximum posts per translation batch (1–200)<br><input type="number" id="s-batch-limit" min="1" max="200" value="' + esc( s.batch_limit || 10 ) + '"></label>'
+			+ ' <span class="hlt-muted">Maximum number of posts you can select and start translating at once.</span></p>'
 			+ '<p><label><input type="checkbox" id="s-paused"' + ( s.queue_paused ? ' checked' : '' ) + '> Pause the queue</label></p>'
 			+ '<p><label>Jobs per run (1–200)<br><input type="number" id="s-per-run" min="1" max="200" value="' + esc( s.batch_per_run || 10 ) + '"></label>'
-			+ ' <span class="hlt-muted">How many jobs each cron tick or "Process now" handles.</span></p>'
+			+ ' <span class="hlt-muted">Jobs per cron tick; "Process now" uses up to 50 per click. Web runs stop claiming new jobs after 20 seconds.</span></p>'
 			+ '<p>Fallback connections (tried in order after a transient failure):<br>' + checkboxes( 'fallbacks', connFbOpts, s.fallbacks || [] ) + '</p>'
 
 			+ '<h2>Custom fields (ACF)</h2>'
@@ -79,6 +81,7 @@
 			translate_alt: el( 's-alt' ).checked,
 			queue_paused: el( 's-paused' ).checked,
 			batch_per_run: parseInt( el( 's-per-run' ).value, 10 ) || 10,
+			batch_limit: parseInt( el( 's-batch-limit' ).value, 10 ) || 10,
 			fallbacks: group( 'fallbacks' ),
 			delete_data_on_uninstall: el( 's-del' ).checked,
 			automation: {
