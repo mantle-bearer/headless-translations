@@ -92,6 +92,26 @@ class ProviderErrorTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Azure's F0 quota code is terminal rather than a retryable request.
+	 *
+	 * @return void
+	 */
+	public function test_classify_azure_free_quota() {
+		$class = HttpClient::classify(
+			403,
+			array(),
+			array(
+				'error' => array(
+					'code'    => 403001,
+					'message' => 'Free quota exceeded.',
+				),
+			)
+		);
+		$this->assertSame( 'quota', $class['reason'] );
+		$this->assertFalse( $class['retryable'] );
+	}
+
+	/**
 	 * Anthropic reports an empty balance as a 400; it must read as quota.
 	 *
 	 * @return void

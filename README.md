@@ -2,7 +2,7 @@
 
 A free, general-purpose WordPress translation plugin with first-class REST support. It adds AI-assisted and manual translations to any public, REST-enabled post type and serves them through the REST API for a headless frontend (or any client). GPL-2.0-or-later, no Pro tier, no runtime dependencies.
 
-You bring the AI engine — Google Gemini (native), Anthropic (Messages), or any OpenAI-compatible chat API. Every feature is free; external providers may charge their own costs and quotas.
+You bring the translation engine — Azure Translator, Google Gemini (native), Anthropic (Messages), or any OpenAI-compatible chat API. Every plugin feature is free; external providers may charge their own costs and quotas.
 
 It does **not** add frontend language routing, rewrites, redirects or a translation widget. Original content and URLs are left untouched.
 
@@ -43,7 +43,7 @@ headless-translations.php     bootstrap (headers, constants, autoloader)
 includes/
   Support/       locales, post types, sanitize, fingerprint, lock
   Storage/       TranslationStore (versioned, locked, state)
-  Providers/     interface, Gemini, Anthropic, OpenAICompatible, HttpClient (SSRF), Connections
+  Providers/     interface, AzureTranslator, Gemini, Anthropic, OpenAICompatible, HttpClient (SSRF), Connections
   Content/       Pipeline, HtmlFragment (scanner), Protector
   ACF/           optional field discovery + nested extraction
   Queue/         JobsTable, JobStore, Worker, Scheduler, Batch, CLI

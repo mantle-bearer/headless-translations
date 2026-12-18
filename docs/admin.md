@@ -14,6 +14,13 @@ All screens live under the **Translations** menu.
 
 Add a connection (type, model, key, optional base URL). The key is write-only — leave it blank to keep the existing one. Use **Test** to verify. You can mark one connection the default and enable a local/self-hosted endpoint per connection.
 
+### Azure Translator (F0 or S1)
+
+1. In the Azure portal, create a **Translator** resource. Select a subscription and resource group, choose **Global** unless you need a geographic region, then choose **F0** (free allowance) or **S1** (paid usage). Azure's current tiers and account credits are described in [Translator pricing](https://azure.microsoft.com/en-us/pricing/details/translator/) and [Azure free-account terms](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/create-free-services).
+2. After deployment, open the resource's **Keys and Endpoint** page. Copy one key. For a regional resource, also copy its region and Text Translation endpoint. [Azure setup instructions](https://learn.microsoft.com/en-us/azure/cognitive-services/translator/how-to-create-translator-resource).
+3. Under **Translations → AI connections**, add a connection with provider type `azure`. Paste the key. Leave **Model identifier** blank. For a global resource, the default endpoint works without a region. For a regional resource, enter the Azure region and the endpoint from the portal. Select **Make this the default connection** if desired, then save and press **Test**.
+4. Select the Azure connection when starting a translation batch, or choose it for automatic translation under **Translations → Settings**. F0 and S1 use the same plugin configuration; the pricing tier is selected in Azure.
+
 ## Translate (batch)
 
 1. Pick a content type, optionally filter by taxonomy/term, status and search, then **Load content**.

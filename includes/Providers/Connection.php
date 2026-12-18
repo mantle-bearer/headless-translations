@@ -38,6 +38,7 @@ class Connection {
 				'type'     => 'openai',
 				'model'    => '',
 				'base_url' => '',
+				'region'   => '',
 				'timeout'  => 120,
 				'enabled'  => true,
 				'local'    => false,
@@ -88,6 +89,15 @@ class Connection {
 	 */
 	public function base_url() {
 		return (string) $this->data['base_url'];
+	}
+
+	/**
+	 * Azure resource region, when required by the resource.
+	 *
+	 * @return string
+	 */
+	public function region() {
+		return (string) $this->data['region'];
 	}
 
 	/**

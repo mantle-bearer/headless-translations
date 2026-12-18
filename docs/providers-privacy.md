@@ -5,9 +5,10 @@
 A connection is a named provider configuration:
 
 - **Display name** and **ID**
-- **Provider type**: `gemini`, `anthropic`, or `openai` (OpenAI-compatible)
-- **Model identifier** (from the provider)
+- **Provider type**: `azure`, `gemini`, `anthropic`, `groq`, or `openai` (OpenAI-compatible)
+- **Model identifier** (from the provider; not used by Azure Translator)
 - **Base URL** (optional; defaults per provider)
+- **Azure resource region** (for regional or multi-service Azure resources)
 - **Credential** (stored apart from the record, or supplied by constant/env)
 - **Timeout**, **enabled** flag, and an **allow-local** flag
 - A **Test** action
@@ -30,6 +31,7 @@ Requests use the WordPress HTTP API. Destinations must be HTTPS and pass WordPre
 The plugin ships adapters only; it makes no claims about current model availability, free tiers or pricing — check each provider's own documentation.
 
 - **Google Gemini** — native `generateContent` API. Docs: https://ai.google.dev/
+- **Azure Translator** — Text Translation REST API v3.0. Works with both F0 and S1 Translator resources. No model deployment is required. Docs: https://learn.microsoft.com/en-us/azure/ai-services/translator/text-translation/quickstart/rest-api
 - **Anthropic** — Messages API. Docs: https://docs.anthropic.com/
 - **Groq** — Groq's OpenAI-compatible API (default base `https://api.groq.com/openai/v1/`). Docs: https://console.groq.com/docs/
 - **OpenAI-compatible** — any `/chat/completions` endpoint (OpenAI, Mistral, OpenRouter, Ollama, …). Set the base URL per service.

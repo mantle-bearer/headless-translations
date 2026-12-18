@@ -85,7 +85,7 @@ class Connections {
 
 	/**
 	 * Whether a connection can actually run a translation: it exists, is enabled,
-	 * has a model, and has a resolvable API key.
+	 * has any required model, and has a resolvable API key.
 	 *
 	 * @param string $id Connection id ('' = the default connection).
 	 * @return array{ok:bool,reason:string,message:string}
@@ -119,7 +119,7 @@ class Connections {
 				'message' => sprintf( __( 'The AI connection "%s" has no API key. Add and test a key under Translations → AI connections before translating.', 'headless-translations' ), $name ),
 			);
 		}
-		if ( '' === $connection->model() ) {
+		if ( 'azure' !== $connection->type() && '' === $connection->model() ) {
 			return array(
 				'ok'      => false,
 				'reason'  => 'no_model',

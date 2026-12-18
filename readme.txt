@@ -4,7 +4,7 @@ Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.3.2
+Stable tag: 2.3.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ Translate content with your own AI provider, store it on the post, and serve it 
 
 Headless Translations adds AI-assisted and manual translations to any public, REST-enabled post type and exposes them through the WordPress REST API, so a headless frontend (or any client) can read them. It is general purpose: it discovers your post types and taxonomies dynamically and hard-codes nothing about your site.
 
-You bring the translation engine. The plugin ships adapters for Google Gemini's native API, Anthropic's Messages API, Groq, and any OpenAI-compatible chat API (OpenAI, Mistral, a local Ollama server, and others). Every feature in the plugin — REST, the background queue, all providers, automation and ACF support — is free. There are no license checks, premium gates, artificial quotas or time-limited features.
+You bring the translation engine. The plugin ships adapters for Azure Translator (F0 or S1), Google Gemini's native API, Anthropic's Messages API, Groq, and any OpenAI-compatible chat API (OpenAI, Mistral, a local Ollama server, and others). Every feature in the plugin — REST, the background queue, all providers, automation and ACF support — is free. There are no license checks, premium gates, artificial quotas or time-limited features.
 
 External AI services are not part of the plugin and may impose their own costs, rate limits and data-use terms. The plugin never promises free or unlimited AI generation; review each provider's pricing and terms before use.
 
@@ -39,7 +39,7 @@ The plugin does not send a whole HTML document to a model and hope it preserves 
 
 1. Upload the plugin to `wp-content/plugins/` and activate it (or install the ZIP via Plugins → Add New → Upload).
 2. Go to **Translations → Settings** and add your target languages.
-3. Go to **Translations → AI connections** and add a provider connection (type, model, and API key). Use the **Test** button to verify it.
+3. Go to **Translations → AI connections** and add a provider connection (type, API key, and a model for model-based providers). Use the **Test** button to verify it.
 4. Use **Translations → Translate** to run a batch, or open a post and use the **Translations** meta box.
 
 == Frequently Asked Questions ==
@@ -65,6 +65,9 @@ The free Import/Export workflow sends nothing anywhere on its own: building, dow
 Suggested privacy-policy text: "When an administrator translates content, the text of that content is sent to the third-party AI provider configured in the Headless Translations plugin for the purpose of machine translation. See that provider's privacy policy for how they handle it. If an administrator instead exports content for translation with an external tool, that content is shared with whichever tool the administrator chooses."
 
 == Changelog ==
+
+= 2.3.3 =
+* Added Azure Translator Text support for both free F0 and paid S1 resources, with regional authentication and model-free connections.
 
 = 2.3.2 =
 * Updates now appear far more reliably on low-traffic/headless sites: the GitHub release lookup is cached for one hour instead of six, and is refreshed every time the Dashboard → Updates screen loads, so "Check again" always re-reads GitHub.

@@ -24,7 +24,7 @@ class Worker {
 	/**
 	 * Error codes that must not be retried (invalid input/credentials/output).
 	 */
-	const TERMINAL_CODES = array( 'hlt_no_key', 'hlt_not_configured', 'hlt_same_locale', 'hlt_truncated', 'hlt_bad_reply', 'hlt_protected_lost', 'hlt_incomplete', 'hlt_empty_title', 'hlt_refused', 'hlt_disabled_connection', 'hlt_unknown_provider', 'hlt_no_connection', 'hlt_bad_url', 'hlt_insecure_url', 'hlt_blocked_url', 'hlt_empty' );
+	const TERMINAL_CODES = array( 'hlt_no_key', 'hlt_not_configured', 'hlt_same_locale', 'hlt_truncated', 'hlt_bad_reply', 'hlt_protected_lost', 'hlt_incomplete', 'hlt_empty_title', 'hlt_refused', 'hlt_disabled_connection', 'hlt_unknown_provider', 'hlt_no_connection', 'hlt_bad_url', 'hlt_insecure_url', 'hlt_blocked_url', 'hlt_empty', 'hlt_azure_too_long' );
 
 	/**
 	 * Job store.
@@ -174,6 +174,7 @@ class Worker {
 		'hlt_bad_url'             => 'config',
 		'hlt_insecure_url'        => 'config',
 		'hlt_blocked_url'         => 'config',
+		'hlt_azure_too_long'      => 'content',
 		'hlt_truncated'           => 'content',
 		'hlt_bad_reply'           => 'content',
 		'hlt_empty'               => 'content',

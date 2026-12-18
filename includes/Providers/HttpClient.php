@@ -182,6 +182,9 @@ class HttpClient {
 		if ( ! in_array( $code, array( 400, 403, 429 ), true ) ) {
 			return false;
 		}
+		if ( 403 === $code && is_array( $body ) && isset( $body['error']['code'] ) && 403001 === (int) $body['error']['code'] ) {
+			return true;
+		}
 
 		$hay = '';
 		if ( is_array( $body ) && isset( $body['error'] ) && is_array( $body['error'] ) ) {

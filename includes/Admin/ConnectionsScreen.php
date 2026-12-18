@@ -38,8 +38,10 @@ class ConnectionsScreen {
 				<p><label><?php esc_html_e( 'ID (lowercase, no spaces)', 'headless-translations' ); ?><br><input type="text" name="id" required></label></p>
 				<p><label><?php esc_html_e( 'Display name', 'headless-translations' ); ?><br><input type="text" name="name"></label></p>
 				<p><label><?php esc_html_e( 'Provider type', 'headless-translations' ); ?><br><select name="type" id="hlt-conn-type"></select></label></p>
-				<p><label><?php esc_html_e( 'Model identifier', 'headless-translations' ); ?><br><input type="text" name="model"></label></p>
+				<p id="hlt-conn-model-field"><label><?php esc_html_e( 'Model identifier', 'headless-translations' ); ?><br><input type="text" name="model"></label></p>
 				<p><label><?php esc_html_e( 'Base URL (optional)', 'headless-translations' ); ?><br><input type="url" name="base_url"></label></p>
+				<p id="hlt-conn-region-field" hidden><label><?php esc_html_e( 'Azure resource region (required for regional resources)', 'headless-translations' ); ?><br><input type="text" name="region" placeholder="e.g. eastus"></label></p>
+				<p id="hlt-conn-azure-help" class="description" hidden><?php esc_html_e( 'Create an Azure Translator resource (F0 or S1). In Azure, open Keys and Endpoint: paste a key below, enter the endpoint as Base URL if it differs from the global default, and enter the resource region for a regional resource. No model identifier is needed.', 'headless-translations' ); ?></p>
 				<p><label><?php esc_html_e( 'API key (leave blank to keep the existing key)', 'headless-translations' ); ?><br><input type="password" name="key" autocomplete="off"></label></p>
 				<p><label><input type="checkbox" name="enabled" checked> <?php esc_html_e( 'Enabled', 'headless-translations' ); ?></label></p>
 				<p><label><input type="checkbox" name="local"> <?php esc_html_e( 'Allow a local/self-hosted endpoint (relaxes HTTPS/SSRF checks for this connection only)', 'headless-translations' ); ?></label></p>

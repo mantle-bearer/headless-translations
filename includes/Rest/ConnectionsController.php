@@ -136,6 +136,7 @@ class ConnectionsController {
 			'type'     => sanitize_key( (string) $req->get_param( 'type' ) ),
 			'model'    => sanitize_text_field( (string) $req->get_param( 'model' ) ),
 			'base_url' => esc_url_raw( (string) $req->get_param( 'base_url' ) ),
+			'region'   => sanitize_text_field( (string) $req->get_param( 'region' ) ),
 			'timeout'  => (int) $req->get_param( 'timeout' ),
 			'enabled'  => (bool) $req->get_param( 'enabled' ),
 			'local'    => (bool) $req->get_param( 'local' ),

@@ -25,8 +25,17 @@
 		( cfg.providerTypes || [] ).forEach( function ( t ) {
 			var o = document.createElement( 'option' ); o.value = t; o.textContent = t; typeSel.appendChild( o );
 		} );
+		typeSel.addEventListener( 'change', updateFields );
+		updateFields();
 		el( 'hlt-conn-form' ).addEventListener( 'submit', save );
 		list();
+	}
+
+	function updateFields() {
+		var azure = el( 'hlt-conn-type' ).value === 'azure';
+		el( 'hlt-conn-model-field' ).hidden = azure;
+		el( 'hlt-conn-region-field' ).hidden = ! azure;
+		el( 'hlt-conn-azure-help' ).hidden = ! azure;
 	}
 
 	function list() {
@@ -41,7 +50,7 @@
 			html += '<div class="hlt-conn"><strong>' + esc( c.name || c.id ) + '</strong> <code>' + esc( c.id ) + '</code>'
 				+ ( c.id === def ? ' <span class="hlt-badge ok">default</span>' : '' )
 				+ ( c.enabled ? '' : ' <span class="hlt-badge missing">disabled</span>' )
-				+ '<br><span class="hlt-muted">' + esc( c.type + ' · ' + ( c.model || 'no model' ) + ' · key: ' + ( c.has_key ? c.key_from : 'none' ) ) + '</span>'
+				+ '<br><span class="hlt-muted">' + esc( c.type + ' · ' + ( c.type === 'azure' ? ( c.region || 'global' ) : ( c.model || 'no model' ) ) + ' · key: ' + ( c.has_key ? c.key_from : 'none' ) ) + '</span>'
 				+ '<p><button class="button hlt-test" data-id="' + esc( c.id ) + '">Test</button> '
 				+ '<button class="button hlt-del" data-id="' + esc( c.id ) + '">Delete</button> '
 				+ '<span class="hlt-test-result" data-for="' + esc( c.id ) + '"></span></p></div>';
@@ -57,15 +66,18 @@
 
 	function save( e ) {
 		e.preventDefault();
-		var f = e.target, data = {
-			id: f.id.value, name: f.name.value, type: f.type.value, model: f.model.value,
-			base_url: f.base_url.value, key: f.key.value,
-			enabled: f.enabled.checked, local: f.local.checked, make_default: f.make_default.checked
+		var f = e.target, fields = f.elements, data = {
+			id: fields.namedItem( 'id' ).value, name: fields.namedItem( 'name' ).value,
+			type: fields.namedItem( 'type' ).value, model: fields.namedItem( 'model' ).value,
+			base_url: fields.namedItem( 'base_url' ).value, region: fields.namedItem( 'region' ).value,
+			key: fields.namedItem( 'key' ).value,
+			enabled: fields.namedItem( 'enabled' ).checked, local: fields.namedItem( 'local' ).checked,
+			make_default: fields.namedItem( 'make_default' ).checked
 		};
 		el( 'hlt-conn-result' ).textContent = '';
 		api( { path: '/hlt/v2/connections', method: 'POST', data: data } ).then( function () {
 			el( 'hlt-conn-result' ).innerHTML = '<span class="hlt-ok">Saved.</span>';
-			f.key.value = '';
+			fields.namedItem( 'key' ).value = '';
 			list();
 		} ).catch( function ( err ) {
 			el( 'hlt-conn-result' ).innerHTML = '<span class="hlt-error">' + esc( err.message || 'Error' ) + '</span>';

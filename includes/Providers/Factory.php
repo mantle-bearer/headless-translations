@@ -52,6 +52,7 @@ class Factory {
 				'gemini'    => Gemini::class,
 				'anthropic' => Anthropic::class,
 				'groq'      => Groq::class,
+				'azure'     => AzureTranslator::class,
 			)
 		);
 	}
