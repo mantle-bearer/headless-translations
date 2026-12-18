@@ -212,16 +212,171 @@ class GitHubUpdater {
 		}
 
 		return (object) array(
-			'name'          => 'WP SI Headless translations',
+			'name'          => 'WP SI Headless Translations',
 			'slug'          => $this->slug,
 			'version'       => $data['version'],
 			'homepage'      => $data['url'],
 			'download_link' => $data['zip'],
 			'last_updated'  => $data['date'],
 			'sections'      => array(
-				'changelog' => '' !== $data['notes'] ? wpautop( wp_kses_post( $data['notes'] ) ) : '',
+				'description' => $this->readme_section( 'Description' ),
+				'changelog'   => $this->changelog_html( $data['notes'] ),
 			),
 		);
+	}
+
+	/**
+	 * Build the "What's new" changelog HTML for the details popup.
+	 *
+	 * Prefers the release notes, which describe the exact version being offered.
+	 * When those are empty — or only an auto-generated "Full Changelog" link —
+	 * it falls back to the bundled readme.txt changelog, so the popup always
+	 * carries real detail instead of pointing the user out to GitHub.
+	 *
+	 * @param string $notes Raw release notes (GitHub Markdown).
+	 * @return string
+	 */
+	private function changelog_html( $notes ) {
+		$notes = trim( (string) $notes );
+
+		// Is there anything in the notes beyond an auto-generated compare link?
+		$substantive = trim( preg_replace( '~^.*full changelog.*$~mi', '', $notes ) );
+
+		if ( '' !== $substantive ) {
+			return wp_kses_post( $this->render_markup( $notes ) );
+		}
+
+		$readme = $this->readme_section( 'Changelog' );
+		if ( '' !== $readme ) {
+			return $readme;
+		}
+
+		return '' !== $notes ? wp_kses_post( $this->render_markup( $notes ) ) : '';
+	}
+
+	/**
+	 * Render one `== Section ==` of the bundled readme.txt as HTML.
+	 *
+	 * @param string $title Section heading (e.g. "Changelog", "Description").
+	 * @return string
+	 */
+	private function readme_section( $title ) {
+		$readme = $this->readme();
+		if ( '' === $readme ) {
+			return '';
+		}
+
+		$pattern = '~^==\s*' . preg_quote( $title, '~' ) . '\s*==\s*$(.*?)(?=^==\s|\z)~ms';
+		if ( ! preg_match( $pattern, $readme, $m ) ) {
+			return '';
+		}
+
+		return wp_kses_post( $this->render_markup( trim( $m[1] ) ) );
+	}
+
+	/**
+	 * Read the bundled readme.txt once per request.
+	 *
+	 * @return string
+	 */
+	private function readme() {
+		static $cache = null;
+		if ( null !== $cache ) {
+			return $cache;
+		}
+
+		$path = HLT_DIR . 'readme.txt';
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading a bundled plugin file from disk, not a remote URL.
+		$cache = is_readable( $path ) ? (string) file_get_contents( $path ) : '';
+		return $cache;
+	}
+
+	/**
+	 * Convert the small Markdown/readme subset used in notes to safe HTML.
+	 *
+	 * Handles `*`/`-` bullet lists, `#` and `= heading =` titles, `**bold**`,
+	 * `` `code` ``, Markdown links and bare URLs. Everything is escaped first;
+	 * the caller passes the result through wp_kses_post as a second guard.
+	 *
+	 * @param string $text Raw text.
+	 * @return string
+	 */
+	private function render_markup( $text ) {
+		$lines   = explode( "\n", str_replace( "\r\n", "\n", (string) $text ) );
+		$out     = '';
+		$in_list = false;
+
+		foreach ( $lines as $line ) {
+			$trimmed = trim( $line );
+
+			if ( '' === $trimmed ) {
+				if ( $in_list ) {
+					$out    .= '</ul>';
+					$in_list = false;
+				}
+				continue;
+			}
+
+			if ( preg_match( '~^[*-]\s+(.*)$~', $trimmed, $m ) ) {
+				if ( ! $in_list ) {
+					$out    .= '<ul>';
+					$in_list = true;
+				}
+				$out .= '<li>' . $this->inline( $m[1] ) . '</li>';
+				continue;
+			}
+
+			if ( $in_list ) {
+				$out    .= '</ul>';
+				$in_list = false;
+			}
+
+			if ( preg_match( '~^#{1,6}\s+(.*)$~', $trimmed, $m ) ) {
+				$out .= '<h4>' . $this->inline( $m[1] ) . '</h4>';
+				continue;
+			}
+
+			if ( preg_match( '~^=+\s*(.+?)\s*=+$~', $trimmed, $m ) ) {
+				$out .= '<h4>' . $this->inline( $m[1] ) . '</h4>';
+				continue;
+			}
+
+			$out .= '<p>' . $this->inline( $trimmed ) . '</p>';
+		}
+
+		if ( $in_list ) {
+			$out .= '</ul>';
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Escape a line of text and apply inline formatting (links, bold, code).
+	 *
+	 * @param string $text Raw line.
+	 * @return string
+	 */
+	private function inline( $text ) {
+		$text = esc_html( $text );
+
+		// Markdown links and bare URLs, in a single pass so URLs are not re-linked.
+		$text = preg_replace_callback(
+			'~\[([^\]]+)\]\((https?://[^\s)]+)\)|(?<![\w"])(https?://[^\s<]+)~',
+			static function ( $m ) {
+				if ( isset( $m[2] ) && '' !== $m[2] ) {
+					return '<a href="' . esc_url( $m[2] ) . '" rel="nofollow ugc">' . $m[1] . '</a>';
+				}
+				$url = esc_url( $m[3] );
+				return '<a href="' . $url . '" rel="nofollow ugc">' . $url . '</a>';
+			},
+			$text
+		);
+
+		$text = preg_replace( '~\*\*(.+?)\*\*~', '<strong>$1</strong>', $text );
+		$text = preg_replace( '~`(.+?)`~', '<code>$1</code>', $text );
+
+		return $text;
 	}
 
 	/**

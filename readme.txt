@@ -1,10 +1,10 @@
-=== WP SI Headless translations ===
+=== WP SI Headless Translations ===
 Contributors: (your wordpress.org username)
 Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.2.0
+Stable tag: 2.2.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,11 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 
 == Changelog ==
 
+= 2.2.1 =
+* Corrected the plugin's display name capitalisation to "WP SI Headless Translations".
+* The dashboard update "View details" popup now shows the full changelog and a description inline — parsed from the release notes, with the bundled readme.txt as a fallback — instead of only linking out to GitHub.
+* Release notes published to GitHub are now built from this changelog, so each release carries real detail.
+
 = 2.2.0 =
 * Free Import/Export workflow: export selected content and target languages as versioned, UTF-8 JSON translation packages (one file per language, split by text volume), hand them to any external AI tool or human translator, then upload the completed files to validate, preview and import. No API key or paid service is required for export, validation or import.
 * Each package bundles concise AI/translator instructions and a JSON Schema; generating or downloading them never contacts an AI service. Download a language as a single ZIP bundle and upload the same ZIP back after translating; archives are read in memory with path-traversal, symlink, entry-count, size and decompression-ratio safeguards.
@@ -94,6 +99,9 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 * Single-file OpenAI-compatible translation with a `translations` REST field.
 
 == Upgrade Notice ==
+
+= 2.2.1 =
+Cosmetic and update-experience fixes only: corrected plugin name capitalisation and a detailed in-dashboard changelog. No data or behaviour changes.
 
 = 2.2.0 =
 Adds a free export/import workflow for translating with external AI tools or human translators. Safe in-place update; a new operations table is created and existing translations are unchanged.

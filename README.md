@@ -1,4 +1,4 @@
-# WP SI Headless translations
+# WP SI Headless Translations
 
 A free, general-purpose WordPress translation plugin with first-class REST support. It adds AI-assisted and manual translations to any public, REST-enabled post type and serves them through the REST API for a headless frontend (or any client). GPL-2.0-or-later, no Pro tier, no runtime dependencies.
 
