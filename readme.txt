@@ -4,7 +4,7 @@ Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.3.1
+Stable tag: 2.3.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,9 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 
 == Changelog ==
 
+= 2.3.2 =
+* Updates now appear far more reliably on low-traffic/headless sites: the GitHub release lookup is cached for one hour instead of six, and is refreshed every time the Dashboard → Updates screen loads, so "Check again" always re-reads GitHub.
+
 = 2.3.1 =
 * Jobs dashboard polish: the status cards now colour their count instead of using a side accent bar, for a cleaner, more consistent look.
 
@@ -107,6 +110,9 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 * Single-file OpenAI-compatible translation with a `translations` REST field.
 
 == Upgrade Notice ==
+
+= 2.3.2 =
+Makes in-dashboard updates surface reliably on low-traffic/headless sites. No data or behaviour changes.
 
 = 2.3.1 =
 Cosmetic polish of the Jobs dashboard status cards. No data or behaviour changes.
