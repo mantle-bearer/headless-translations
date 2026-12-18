@@ -34,16 +34,16 @@
 
 /* Jobs dashboard */
 .hlt-jobs .hlt-stats { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
-.hlt-card { display: flex; flex-direction: column; min-width: 96px; padding: 10px 16px; background: #fff; border: 1px solid #dcdcde; border-left-width: 4px; border-radius: 6px; cursor: pointer; text-align: left; transition: box-shadow .15s ease, border-color .15s ease; }
+.hlt-card { display: flex; flex-direction: column; min-width: 96px; padding: 10px 16px; background: #fff; border: 1px solid #dcdcde; border-radius: 6px; cursor: pointer; text-align: left; transition: box-shadow .15s ease, border-color .15s ease; }
 .hlt-card:hover { box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .hlt-card.is-active { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
 .hlt-card .hlt-card-n { font-size: 22px; font-weight: 700; line-height: 1.1; }
 .hlt-card .hlt-card-l { font-size: 12px; color: #646970; text-transform: uppercase; letter-spacing: .02em; }
-.hlt-card.tone-pending { border-left-color: #dba617; }
-.hlt-card.tone-running { border-left-color: #2271b1; }
-.hlt-card.tone-done { border-left-color: #00a32a; }
-.hlt-card.tone-failed { border-left-color: #d63638; }
-.hlt-card.tone-cancelled { border-left-color: #8c8f94; }
+.hlt-card.tone-pending .hlt-card-n { color: #bb8b00; }
+.hlt-card.tone-running .hlt-card-n { color: #1d5a9e; }
+.hlt-card.tone-done .hlt-card-n { color: #1e7e34; }
+.hlt-card.tone-failed .hlt-card-n { color: #b32d2e; }
+.hlt-card.tone-cancelled .hlt-card-n { color: #646970; }
 .hlt-stalled { font-size: 12px; color: #8a6d3b; background: #fcf3e3; padding: 4px 10px; border-radius: 12px; }
 
 .hlt-toolbar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin: 8px 0; }
