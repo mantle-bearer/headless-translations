@@ -42,9 +42,30 @@ unusable output) do not fail over — they stop immediately so the real cause is
 visible. The Jobs screen shows a small "→ connection" marker when a job has failed
 over.
 
-## Health
+## The Jobs dashboard
 
-The **Jobs** admin screen shows status counts, stalled (expired-lease) jobs, and lets you pause/resume the queue and retry/cancel jobs. Stalled jobs are automatically reclaimed to `pending` on the next run (until they exceed the attempt ceiling, after which they fail).
+The **Jobs** admin screen is a queue dashboard. Across the top, clickable status
+cards (**All / Pending / Running / Done / Failed / Cancelled**) show global counts
+and filter the list; stalled (expired-lease) jobs are flagged. Each row shows the
+post (linked to the editor), language, a coloured status pill, attempts, the
+provider used (with a "→ connection" marker when a job has failed over), the
+relative time it last changed, and a plain-language error with the full provider
+message on hover. The list is paginated and can **auto-refresh**.
+
+Actions:
+
+- **Process now** — run a bounded batch immediately (no WP-Cron/WP-CLI needed).
+- **Retry all failed** / per-row **Retry** — requeue failed jobs.
+- **Clear finished** — remove done and cancelled rows from the list.
+- **Pause / Resume** the queue, and per-row **Cancel** for active jobs.
+
+Stalled jobs are automatically reclaimed to `pending` on the next run (until they
+exceed the attempt ceiling, after which they fail).
+
+A batch cannot be started against an AI connection that has no API key, is
+disabled, or has no model — the Translate screen reports the problem instead of
+queuing jobs that would only fail. Configure and **Test** the connection under
+Translations → AI connections first.
 
 ## When a translation fails
 

@@ -84,6 +84,69 @@ class Connections {
 	}
 
 	/**
+	 * Whether a connection can actually run a translation: it exists, is enabled,
+	 * has a model, and has a resolvable API key.
+	 *
+	 * @param string $id Connection id ('' = the default connection).
+	 * @return array{ok:bool,reason:string,message:string}
+	 */
+	public function readiness( $id ) {
+		$connection = '' !== (string) $id ? $this->get( $id ) : $this->default_connection();
+
+		if ( ! $connection ) {
+			return array(
+				'ok'      => false,
+				'reason'  => 'no_connection',
+				'message' => __( 'No AI connection is configured. Add and test one under Translations → AI connections before translating.', 'headless-translations' ),
+			);
+		}
+
+		$name = '' !== $connection->name() ? $connection->name() : $connection->id();
+
+		if ( ! $connection->enabled() ) {
+			return array(
+				'ok'      => false,
+				'reason'  => 'disabled',
+				/* translators: %s: connection name */
+				'message' => sprintf( __( 'The AI connection "%s" is disabled. Enable it under Translations → AI connections.', 'headless-translations' ), $name ),
+			);
+		}
+		if ( ! $this->has_secret( $connection->id() ) ) {
+			return array(
+				'ok'      => false,
+				'reason'  => 'no_key',
+				/* translators: %s: connection name */
+				'message' => sprintf( __( 'The AI connection "%s" has no API key. Add and test a key under Translations → AI connections before translating.', 'headless-translations' ), $name ),
+			);
+		}
+		if ( '' === $connection->model() ) {
+			return array(
+				'ok'      => false,
+				'reason'  => 'no_model',
+				/* translators: %s: connection name */
+				'message' => sprintf( __( 'The AI connection "%s" has no model set. Set one under Translations → AI connections.', 'headless-translations' ), $name ),
+			);
+		}
+
+		return array(
+			'ok'      => true,
+			'reason'  => '',
+			'message' => '',
+		);
+	}
+
+	/**
+	 * Convenience: whether a connection is ready to run a translation.
+	 *
+	 * @param string $id Connection id ('' = default).
+	 * @return bool
+	 */
+	public function is_ready( $id ) {
+		$readiness = $this->readiness( $id );
+		return ! empty( $readiness['ok'] );
+	}
+
+	/**
 	 * Resolve the credential for a connection, server-side only.
 	 *
 	 * Precedence: a defined constant, then an environment variable, then the

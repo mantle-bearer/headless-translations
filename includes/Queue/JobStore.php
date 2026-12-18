@@ -412,6 +412,85 @@ class JobStore {
 	}
 
 	/**
+	 * Count jobs matching the same filters as query() (for pagination totals).
+	 *
+	 * @param array $args status, post_id, batch.
+	 * @return int
+	 */
+	public function count( array $args = array() ) {
+		global $wpdb;
+		$table  = $this->table();
+		$where  = array( '1=1' );
+		$params = array();
+
+		if ( ! empty( $args['status'] ) ) {
+			$where[]  = 'status = %s';
+			$params[] = (string) $args['status'];
+		}
+		if ( ! empty( $args['post_id'] ) ) {
+			$where[]  = 'post_id = %d';
+			$params[] = (int) $args['post_id'];
+		}
+		if ( ! empty( $args['batch'] ) ) {
+			$where[]  = 'batch = %s';
+			$params[] = (string) $args['batch'];
+		}
+
+		$sql = "SELECT COUNT(*) FROM `{$table}` WHERE " . implode( ' AND ', $where );
+		if ( $params ) {
+			return (int) $wpdb->get_var( $wpdb->prepare( $sql, $params ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL
+		}
+		return (int) $wpdb->get_var( $sql ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+	}
+
+	/**
+	 * Return all currently failed jobs to pending (bounded), skipping any whose
+	 * post+locale already has another active job.
+	 *
+	 * @param int $limit Maximum jobs to requeue.
+	 * @return int Number requeued.
+	 */
+	public function retry_all_failed( $limit = 500 ) {
+		global $wpdb;
+		$table = $this->table();
+		$ids   = $wpdb->get_col( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			$wpdb->prepare( "SELECT id FROM `{$table}` WHERE status = %s ORDER BY id ASC LIMIT %d", self::STATUS_FAILED, max( 1, (int) $limit ) )
+		);
+		$count = 0;
+		foreach ( (array) $ids as $id ) {
+			if ( $this->retry( (int) $id ) ) {
+				++$count;
+			}
+		}
+		return $count;
+	}
+
+	/**
+	 * Delete finished jobs in the given terminal statuses (housekeeping).
+	 *
+	 * Only terminal statuses are ever removed, so active work is never touched.
+	 *
+	 * @param string[] $statuses Statuses to clear (done, cancelled, failed).
+	 * @return int Number deleted.
+	 */
+	public function clear( array $statuses = array() ) {
+		global $wpdb;
+		$table    = $this->table();
+		$allowed  = array( self::STATUS_DONE, self::STATUS_CANCELLED, self::STATUS_FAILED );
+		$statuses = array_values( array_intersect( $statuses ? $statuses : $allowed, $allowed ) );
+		if ( ! $statuses ) {
+			return 0;
+		}
+		// Placeholders are generated solely from the fixed statuses count; each
+		// value is bound through prepare(), so the IN() list is fully prepared.
+		$placeholders = implode( ', ', array_fill( 0, count( $statuses ), '%s' ) );
+		return (int) $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared
+			// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			$wpdb->prepare( "DELETE FROM `{$table}` WHERE status IN ( {$placeholders} )", $statuses )
+		);
+	}
+
+	/**
 	 * Count jobs grouped by status.
 	 *
 	 * @return array<string,int>

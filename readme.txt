@@ -4,7 +4,7 @@ Tags: translation, rest-api, headless, i18n, ai
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 2.2.1
+Stable tag: 2.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,11 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 
 == Changelog ==
 
+= 2.3.0 =
+* Redesigned the Jobs screen as a proper queue dashboard: clickable status cards (All/Pending/Running/Done/Failed/Cancelled) that filter the list, coloured status pills, post titles linked to the editor, language labels, the provider used (with a fail-over marker), relative "updated" times, pagination, and auto-refresh.
+* Added "Retry all failed" and "Clear finished" bulk actions, alongside per-job Retry/Cancel and the existing "Process now".
+* Batches are now refused up front when the chosen AI connection has no API key, is disabled, or has no model — with a clear message — so jobs are no longer created only to fail immediately. Automatic translation skips a misconfigured connection for the same reason.
+
 = 2.2.1 =
 * Corrected the plugin's display name capitalisation to "WP SI Headless Translations".
 * The dashboard update "View details" popup now shows the full changelog and a description inline — parsed from the release notes, with the bundled readme.txt as a fallback — instead of only linking out to GitHub.
@@ -99,6 +104,9 @@ Suggested privacy-policy text: "When an administrator translates content, the te
 * Single-file OpenAI-compatible translation with a `translations` REST field.
 
 == Upgrade Notice ==
+
+= 2.3.0 =
+A redesigned Jobs dashboard, bulk retry/clear, and a guard that stops batches running against an unconfigured AI connection. Safe in-place update; no data changes.
 
 = 2.2.1 =
 Cosmetic and update-experience fixes only: corrected plugin name capitalisation and a detailed in-dashboard changelog. No data or behaviour changes.
