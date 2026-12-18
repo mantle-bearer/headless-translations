@@ -79,6 +79,32 @@ class JobsController {
 
 		register_rest_route(
 			self::NS,
+			'/jobs/retry-all',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => array( $this, 'can_list' ),
+				'callback'            => array( $this, 'retry_all' ),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
+			'/jobs/clear',
+			array(
+				'methods'             => 'POST',
+				'permission_callback' => array( $this, 'can_list' ),
+				'callback'            => array( $this, 'clear' ),
+				'args'                => array(
+					'statuses' => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'string' ),
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NS,
 			'/jobs/(?P<id>\d+)',
 			array(
 				'methods'             => 'GET',
@@ -132,13 +158,21 @@ class JobsController {
 	 * @return WP_REST_Response
 	 */
 	public function index( $req ) {
+		$filters  = array(
+			'status'  => isset( $req['status'] ) ? (string) $req['status'] : '',
+			'post_id' => isset( $req['post_id'] ) ? (int) $req['post_id'] : 0,
+			'batch'   => isset( $req['batch'] ) ? (string) $req['batch'] : '',
+		);
+		$page     = isset( $req['page'] ) ? max( 1, (int) $req['page'] ) : 1;
+		$per_page = isset( $req['per_page'] ) ? (int) $req['per_page'] : 20;
+
 		$jobs = $this->store->query(
-			array(
-				'status'   => isset( $req['status'] ) ? (string) $req['status'] : '',
-				'post_id'  => isset( $req['post_id'] ) ? (int) $req['post_id'] : 0,
-				'batch'    => isset( $req['batch'] ) ? (string) $req['batch'] : '',
-				'page'     => isset( $req['page'] ) ? (int) $req['page'] : 1,
-				'per_page' => isset( $req['per_page'] ) ? (int) $req['per_page'] : 20,
+			array_merge(
+				$filters,
+				array(
+					'page'     => $page,
+					'per_page' => $per_page,
+				)
 			)
 		);
 
@@ -150,7 +184,54 @@ class JobsController {
 			$out[] = $this->present( $job );
 		}
 
-		return new WP_REST_Response( array( 'jobs' => $out ), 200 );
+		return new WP_REST_Response(
+			array(
+				'jobs'     => $out,
+				'counts'   => $this->store->status_counts(),
+				'total'    => $this->store->count( $filters ),
+				'page'     => $page,
+				'per_page' => $per_page,
+				'stalled'  => $this->store->stalled_count(),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Requeue every failed job (bounded).
+	 *
+	 * @return WP_REST_Response
+	 */
+	public function retry_all() {
+		$count = $this->store->retry_all_failed();
+		if ( $count > 0 ) {
+			Scheduler::schedule_soon();
+		}
+		return new WP_REST_Response(
+			array(
+				'retried' => (int) $count,
+				'counts'  => $this->store->status_counts(),
+			),
+			200
+		);
+	}
+
+	/**
+	 * Delete finished jobs (done/cancelled, or the given terminal statuses).
+	 *
+	 * @param \WP_REST_Request $req Request.
+	 * @return WP_REST_Response
+	 */
+	public function clear( $req ) {
+		$statuses = isset( $req['statuses'] ) ? array_map( 'strval', (array) $req['statuses'] ) : array( 'done', 'cancelled' );
+		$deleted  = $this->store->clear( $statuses );
+		return new WP_REST_Response(
+			array(
+				'deleted' => (int) $deleted,
+				'counts'  => $this->store->status_counts(),
+			),
+			200
+		);
 	}
 
 	/**
@@ -221,10 +302,17 @@ class JobsController {
 	private function present( $job ) {
 		$payload    = $this->store->payload( $job );
 		$conn_index = isset( $payload['conn_index'] ) ? (int) $payload['conn_index'] : 0;
+		$post       = get_post( (int) $job->post_id );
+		$edit_link  = $post ? get_edit_post_link( (int) $job->post_id, 'raw' ) : '';
+		$type_obj   = $post ? get_post_type_object( $post->post_type ) : null;
 
 		return array(
 			'id'          => (int) $job->id,
 			'post_id'     => (int) $job->post_id,
+			'post_title'  => $post ? html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ) ) : '',
+			'post_exists' => (bool) $post,
+			'post_type'   => $type_obj ? $type_obj->labels->singular_name : '',
+			'edit_link'   => $edit_link ? $edit_link : '',
 			'locale'      => (string) $job->locale,
 			'label'       => Locales::label( (string) $job->locale ),
 			'status'      => (string) $job->status,

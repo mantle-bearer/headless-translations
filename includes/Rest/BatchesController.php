@@ -7,6 +7,7 @@
 
 namespace HLT\Rest;
 
+use HLT\Providers\Connections;
 use HLT\Queue\Batch;
 use HLT\Support\Locales;
 use WP_Error;
@@ -113,6 +114,21 @@ class BatchesController {
 		}
 		if ( ! $editable ) {
 			return new WP_Error( 'hlt_forbidden', __( 'You cannot translate any of the selected items.', 'headless-translations' ), array( 'status' => rest_authorization_required_code() ) );
+		}
+
+		// Refuse to queue work against a connection that cannot run it, so jobs are
+		// not created only to fail immediately with "no API key".
+		$connection_id = isset( $req['connection'] ) ? (string) $req['connection'] : '';
+		$readiness     = ( new Connections() )->readiness( $connection_id );
+		if ( empty( $readiness['ok'] ) ) {
+			return new WP_Error(
+				'hlt_connection_not_ready',
+				$readiness['message'],
+				array(
+					'status' => 400,
+					'reason' => $readiness['reason'],
+				)
+			);
 		}
 
 		$result = ( new Batch() )->create(

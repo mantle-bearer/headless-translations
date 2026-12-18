@@ -22,6 +22,9 @@
 - `hlt_batch_limit`, `hlt_max_attempts`, `hlt_lease_ttl`, `hlt_batch_per_run` — see `queue.md`. `hlt_batch_per_run` overrides the "Jobs per run" setting (`hlt_batch_per_run` option).
 - `hlt_fallbacks` (option) — ordered list of fallback connection ids tried after a transient provider error (configured under Settings → Queue). See `queue.md`.
 - `POST hlt/v2/jobs/run` — process a bounded batch immediately (the "Process now" button); requires `edit_posts`.
+- `POST hlt/v2/jobs/retry-all` — requeue every failed job; `POST hlt/v2/jobs/clear` (`statuses`: done/cancelled/failed) — delete finished rows. Both require `edit_posts`.
+- `GET hlt/v2/jobs` returns `jobs`, global `counts`, filtered `total`, `page`, `per_page` and `stalled` for the dashboard.
+- A batch (`POST hlt/v2/batches`) is rejected with `hlt_connection_not_ready` when the chosen connection has no key, is disabled, or has no model.
 
 ## Admin & capabilities
 

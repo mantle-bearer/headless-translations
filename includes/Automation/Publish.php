@@ -131,13 +131,17 @@ class Publish {
 			if ( ! $locales ) {
 				return;
 			}
+			$connection_id = (string) get_option( 'hlt_auto_connection', '' );
+			if ( ! ( new \HLT\Providers\Connections() )->is_ready( $connection_id ) ) {
+				return; // Do not queue work a misconfigured connection cannot run.
+			}
 			( new Batch() )->create(
 				array( (int) $post->ID ),
 				$locales,
 				array(
 					'replace'        => $replace,
 					'protect_manual' => $protect_manual,
-					'connection'     => (string) get_option( 'hlt_auto_connection', '' ),
+					'connection'     => $connection_id,
 				)
 			);
 		} finally {
